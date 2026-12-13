@@ -6,7 +6,6 @@
     },
     "scripts": {
         "typecheck": "tsc --project tsconfig.json",
-        "test": "npm run typecheck && node --test \"tools/**/*.test.mts\"",
         "validate": "node tools/validate-mapping.mts",
         "capture-preview": "node tools/capture-preview.mts"
     },

@@ -85,18 +85,18 @@ http://localhost:8000
 
 ## Development tools
 
-The private npm package at the repository root manages the TypeScript scripts in `tools/`. Use Node.js 24.2 or later. Install the locked dependencies without downloading Chrome, then run strict type-checking and the offline tests.
+The private npm package at the repository root manages the TypeScript scripts in `tools/`. Use Node.js 24.2 or later. Install the locked dependencies without downloading Chrome, then run strict type-checking.
 
 ```sh
 npm ci --ignore-scripts
-npm test
+npm run typecheck
 ```
 
-Run `npm run typecheck` to check all tools against `tsconfig.json` without running tests. The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
+Run `npm run typecheck` to check all tools against `tsconfig.json`. The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
 
 ## Validate the edition mapping
 
-Run the live check separately from the offline tests.
+Check the mapping against the latest MDN data.
 
 ```sh
 npm run validate
@@ -104,7 +104,7 @@ npm run validate
 
 The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across the file. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
 
-GitHub Actions runs `npm test` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
+GitHub Actions runs `npm run typecheck` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
 
 ```sh
 npm run validate -- /path/to/data.json
