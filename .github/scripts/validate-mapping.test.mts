@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateMapping, validatePaths } from "./validate-mapping.mjs";
+import { validateMapping, validatePaths } from "./validate-mapping.mts";
 
 const path = "javascript.builtins.Array.at";
 const bcd = { javascript: { builtins: { Array: { at: { __compat: {} } } } } };
 const feature = { name: "Array.at", kind: "Method", description: "Reads an element.", paths: [path] };
 const edition = { name: "ES2022", year: 2022, features: [feature] };
 
-function check(editions) {
+function check(editions: unknown) {
     return validateMapping(JSON.stringify(editions, null, 4));
 }
 
@@ -46,7 +46,7 @@ test("reports all invalid feature fields with their locations", () => {
     for (const field of ["typo", "name", "kind", "description", "paths[0]", "paths[1]", "paths[2]"]) {
         assert.ok(errors.some(error => error.includes("$[0].features[0]") && error.includes(field)));
     }
-    assert.match(errors.at(-1), /features\[1\].paths/);
+    assert.match(errors.at(-1) ?? "", /features\[1\].paths/);
 });
 
 test("flags reused names within an edition and duplicate paths", () => {

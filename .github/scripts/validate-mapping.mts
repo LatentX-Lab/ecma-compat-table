@@ -3,20 +3,22 @@ import { readFile } from "node:fs/promises";
 const mapping = new URL("../../data/edition-mapping.json", import.meta.url);
 const bcdUrl = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 
-function isObject(value) {
+type JsonObject = Record<string, unknown>;
+
+function isObject(value: unknown): value is JsonObject {
     return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function isText(value) {
+function isText(value: unknown): value is string {
     return typeof value === "string" && value.trim() !== "" && value === value.trim();
 }
 
-export function validateMapping(source) {
-    const editions = JSON.parse(source);
-    const errors = [];
-    const paths = new Map();
+export function validateMapping(source: string) {
+    const editions: unknown = JSON.parse(source);
+    const errors: string[] = [];
+    const paths = new Map<string, string>();
 
-    function checkObject(value, location, fields) {
+    function checkObject(value: unknown, location: string, fields: string[]): value is JsonObject {
         if (!isObject(value)) {
             errors.push(`${location} must be an object`);
             return false;
@@ -27,13 +29,13 @@ export function validateMapping(source) {
         return true;
     }
 
-    function checkArray(value, location) {
+    function checkArray(value: unknown, location: string): value is unknown[] {
         if (Array.isArray(value) && value.length) return true;
         errors.push(`${location} must be a non-empty array`);
         return false;
     }
 
-    function checkPaths(values, row) {
+    function checkPaths(values: unknown, row: string) {
         if (!checkArray(values, `${row}.paths`)) return;
         for (const [k, path] of values.entries()) {
             const location = `${row}.paths[${k}]`;
@@ -59,7 +61,7 @@ export function validateMapping(source) {
         if (!checkObject(edition, at, ["name", "year", "features"])) continue;
 
         const { name, year, features } = edition;
-        if (!Number.isInteger(year) || year < 1000 || year > 9999) {
+        if (typeof year !== "number" || !Number.isInteger(year) || year < 1000 || year > 9999) {
             errors.push(`${at}.year must be a four-digit integer`);
         } else {
             if (year >= previousYear) errors.push(`${at}.year must be unique and in descending order`);
@@ -74,15 +76,17 @@ export function validateMapping(source) {
         }
 
         if (!checkArray(features, `${at}.features`)) continue;
-        const names = new Set();
+        const names = new Set<string>();
         for (const [j, feature] of features.entries()) {
             const row = `${at}.features[${j}]`;
             if (!checkObject(feature, row, ["name", "kind", "description", "paths"])) continue;
             for (const key of ["name", "kind", "description"]) {
                 if (!isText(feature[key])) errors.push(`${row}.${key} must be a non-empty, trimmed string`);
             }
-            if (names.has(feature.name)) errors.push(`${row}.name duplicates "${feature.name}" in ${name}`);
-            names.add(feature.name);
+            if (isText(feature.name)) {
+                if (names.has(feature.name)) errors.push(`${row}.name duplicates "${feature.name}" in ${name}`);
+                names.add(feature.name);
+            }
 
             checkPaths(feature.paths, row);
         }
@@ -90,11 +94,11 @@ export function validateMapping(source) {
     return { errors, paths };
 }
 
-export function validatePaths(paths, bcd) {
-    if (!isObject(bcd?.javascript)) throw new Error("Missing javascript namespace in BCD");
-    const errors = [];
+export function validatePaths(paths: ReadonlyMap<string, string>, bcd: unknown) {
+    if (!isObject(bcd) || !isObject(bcd.javascript)) throw new Error("Missing javascript namespace in BCD");
+    const errors: string[] = [];
     for (const [path, location] of paths) {
-        let node = bcd;
+        let node: unknown = bcd;
         for (const key of path.split(".")) {
             if (!isObject(node) || !Object.hasOwn(node, key)) {
                 node = undefined;
@@ -102,12 +106,14 @@ export function validatePaths(paths, bcd) {
             }
             node = node[key];
         }
-        if (!isObject(node?.__compat)) errors.push(`${location} has no BCD __compat record at ${path}`);
+        if (!isObject(node) || !isObject(node.__compat)) {
+            errors.push(`${location} has no BCD __compat record at ${path}`);
+        }
     }
     return errors;
 }
 
-async function loadBcd(file) {
+async function loadBcd(file?: string): Promise<unknown> {
     if (file) return JSON.parse(await readFile(file, "utf8"));
     const response = await fetch(bcdUrl, { signal: AbortSignal.timeout(60_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status} fetching ${bcdUrl}`);
@@ -122,10 +128,11 @@ async function main() {
     const pathErrors = validatePaths(paths, bcd);
     if (pathErrors.length) return reportErrors(pathErrors);
 
-    console.log(`Validated ${paths.size} paths against BCD ${bcd.__meta?.version ?? ""}`);
+    const version = isObject(bcd) && isObject(bcd.__meta) ? bcd.__meta.version : undefined;
+    console.log(`Validated ${paths.size} paths against BCD${isText(version) ? " " + version : ""}`);
 }
 
-function reportErrors(errors) {
+function reportErrors(errors: string[]) {
     for (const error of errors) console.error(`data/edition-mapping.json ${error}`);
     process.exitCode = 1;
 }
@@ -134,7 +141,7 @@ if (import.meta.main) {
     try {
         await main();
     } catch (error) {
-        console.error(`Mapping validation failed: ${error.message}`);
+        console.error(`Mapping validation failed: ${error instanceof Error ? error.message : String(error)}`);
         process.exitCode = 1;
     }
 }
