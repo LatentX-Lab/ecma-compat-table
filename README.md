@@ -12,7 +12,7 @@ This project is designed to help when choosing TypeScript `target` and `lib` set
 
 The app groups JavaScript features by ECMAScript edition, such as ES2016, ES2020, ES2024, and newer candidate editions.
 
-[Stage 3 proposals](https://github.com/tc39/proposals#stage-3) appear above the editions. They may change before standardization. Clear **View → Hide unresolved BCD paths** to include proposals without specific compatibility records.
+[Stage 3 proposals](https://github.com/tc39/proposals#stage-3) appear above the editions. They may change before standardization. Only proposals with specific MDN compatibility records are included.
 
 Each edition can be expanded to show individual features. For each feature, the table shows support information for:
 
@@ -44,7 +44,7 @@ The source data used by this project, including `data/edition-mapping.json`, was
 - `src/styles.css` - responsive layout and light and dark themes.
 - `assets/` - local artwork, browser icons from [Browser Logos](https://github.com/alrra/browser-logos) and Node.js and GitHub icons from [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) ([license](assets/devicon-LICENSE.txt)). Logos belong to their respective owners.
 - `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
-- `data/stage-3.json` - active TC39 Stage 3 proposals. Use empty paths when MDN lacks a proposal-specific record. Move finished proposals to their assigned edition when updating the mapping.
+- `data/stage-3.json` - active TC39 Stage 3 proposals. Omit proposals without a verified, proposal-specific BCD path. Move finished proposals to their assigned edition when updating the mapping.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 

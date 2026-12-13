@@ -76,7 +76,7 @@ export function validateMapping(source: string, stageSource?: string) {
             }
         }
 
-        checkFeatures(features, `${at}.features`, name, false);
+        checkFeatures(features, `${at}.features`, name);
     }
 
     if (stageSource !== undefined) {
@@ -84,10 +84,10 @@ export function validateMapping(source: string, stageSource?: string) {
         if (stageSource.replaceAll("\r\n", "\n").replace(/\n$/, "") !== JSON.stringify(proposals, null, 4)) {
             errors.push("stage-3.json must use four-space JSON formatting without duplicate keys");
         }
-        checkFeatures(proposals, "stage-3.json", "Stage 3", true);
+        checkFeatures(proposals, "stage-3.json", "Stage 3");
     }
 
-    function checkFeatures(features: unknown, at: string, name: unknown, allowUnmapped: boolean) {
+    function checkFeatures(features: unknown, at: string, name: unknown) {
         if (!checkArray(features, at)) return;
         const names = new Set<string>();
         for (const [j, feature] of features.entries()) {
@@ -101,7 +101,6 @@ export function validateMapping(source: string, stageSource?: string) {
                 names.add(feature.name);
             }
 
-            if (allowUnmapped && Array.isArray(feature.paths) && !feature.paths.length) continue;
             checkPaths(feature.paths, row);
         }
     }

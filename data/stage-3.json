@@ -32,18 +32,6 @@
         ]
     },
     {
-        "name": "Non-extensible Applies to Private",
-        "kind": "Classes",
-        "description": "Extends restrictions on non-extensible objects to private elements.",
-        "paths": []
-    },
-    {
-        "name": "Error Stack Accessor",
-        "kind": "Error API",
-        "description": "Specifies an accessor for Error.prototype.stack.",
-        "paths": []
-    },
-    {
         "name": "RegExp Buffer Boundaries (\\A, \\z, \\Z)",
         "kind": "Regular expressions",
         "description": "Adds assertions for the start and end of the input buffer.",
@@ -59,11 +47,5 @@
             "javascript.builtins.Promise.allKeyed",
             "javascript.builtins.Promise.allSettledKeyed"
         ]
-    },
-    {
-        "name": "Curtailing the power of \"Thenables\"",
-        "kind": "Promises",
-        "description": "Limits how thenable objects affect promise resolution.",
-        "paths": []
     }
 ]
