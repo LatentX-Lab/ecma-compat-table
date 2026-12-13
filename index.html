@@ -3,122 +3,99 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ECMAScript Feature Compatibility Table</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: Canvas;
-      --fg: CanvasText;
-      --muted: color-mix(in srgb, CanvasText 66%, Canvas);
-      --line: color-mix(in srgb, CanvasText 18%, Canvas);
-      --soft: color-mix(in srgb, CanvasText 6%, Canvas);
-      --hover: color-mix(in srgb, CanvasText 9%, Canvas);
-      --ok: #0a7a31;
-      --warn: #9a6700;
-      --bad: #b42318;
-      --unknown: #666;
-      --radius: 12px;
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.45; }
-    main { max-width: 1260px; margin: 0 auto; padding: 24px; }
-    header { display: grid; gap: 10px; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2.1rem); line-height: 1.15; }
-    p { margin: 0; color: var(--muted); }
-    code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 0.95em; }
-    .toolbar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-      padding: 12px; border: 1px solid var(--line); border-radius: var(--radius);
-      background: var(--soft); margin: 16px 0;
-    }
-    .toolbar label { display: inline-flex; gap: 8px; align-items: center; font-size: 0.95rem; color: var(--muted); }
-    .toolbar .break {
-      flex-basis: 100%;
-      height: 0;
-    }
-    input[type="search"] {
-      width: min(460px, 100%); padding: 9px 11px; border: 1px solid var(--line);
-      border-radius: 10px; background: Canvas; color: CanvasText; font: inherit;
-    }
-    button {
-      padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px;
-      background: Canvas; color: CanvasText; cursor: pointer; font: inherit;
-    }
-    button:hover { background: var(--hover); }
-    .status { color: var(--muted); font-size: 0.92rem; }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: Canvas; }
-    table { width: 100%; min-width: 960px; border-collapse: collapse; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
-    thead th { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, CanvasText 7%, Canvas); color: var(--muted); font-weight: 650; }
-    tbody tr:hover { background: var(--hover); }
-    tbody tr:last-child td { border-bottom: 0; }
-    .feature-col { width: 50%; min-width: 200px; }
-    .version-col { width: 5%; white-space: nowrap; }
-    .parent-row { background: var(--soft); font-weight: 650; cursor: pointer; }
-    .parent-row td { border-bottom-color: color-mix(in srgb, CanvasText 24%, Canvas); }
-    .tree-cell { display: flex; gap: 9px; align-items: baseline; }
-    .twisty {
-      display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem;
-      padding: 0; border-radius: 8px; line-height: 1; font-size: 0.9rem; flex: 0 0 auto;
-      border: 0;
-    background: transparent;
-    }
-    .twisty[aria-expanded="true"] .closed { display: none; }
-    .twisty[aria-expanded="false"] .open { display: none; }
-    .sub-feature .tree-cell { padding-left: 2.25rem; }
-    .name { font-weight: 650; }
-    .meta { margin-top: 2px; color: var(--muted); font-size: 0.88rem; font-weight: 400; }
-    .version { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
-    .supported { color: var(--ok); }
-    .partial { color: var(--warn); }
-    .unsupported { color: var(--bad); }
-    .unknown { color: var(--unknown); }
-    .notes { margin-top: 4px; color: var(--muted); font-size: 0.82rem; white-space: normal; }
-    .path { color: var(--muted); font-size: 0.82rem; word-break: break-all; }
-    mark.highlight { padding: 0 0.15em; border-radius: 0.2em; background: color-mix(in srgb, #ffd54f 58%, Canvas); color: CanvasText; }
-    .error {
-      padding: 12px; border: 1px solid color-mix(in srgb, var(--bad) 45%, Canvas);
-      border-radius: var(--radius); color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, Canvas);
-    }
-    footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
-    @media (max-width: 720px) { main { padding: 16px; } .status { width: 100%; margin-left: 0; } }
-  </style>
+  <title>ECMAScript Compatibility Table</title>
+  <meta name="description" content="Compare JavaScript features across Chrome, Edge, Safari, Firefox and Node.js using TC39 proposals and MDN Browser Compat Data." />
+  <link rel="icon" href="./assets/mark.svg" />
+  <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <main>
-    <header>
-      <h1>ECMAScript Compatibility Table</h1>
-      <p>
-        Expand each ECMAScript edition to see its finished features and minimum supported versions.
-        Parent rows summarize the maximum required child feature version per runtime.
-      </p>
-    </header>
+  <header>
+    <nav class="container" aria-label="Project">
+      <a href="./" class="brand"><img src="./assets/mark.svg" alt="" width="34" height="34" />ES Compat</a>
+      <button id="sources" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+        <span>Sources<span class="wide"> &amp; methodology</span></span>
+      </button>
+      <a class="github" href="https://github.com/Soul-Master/ecma-compat-table" aria-label="GitHub repository">
+        <img src="./assets/github.svg" alt="" width="20" height="20" /><span class="wide">GitHub</span>
+      </a>
+    </nav>
+  </header>
 
-    <section class="toolbar" aria-label="Controls">
-      <input id="filter" type="search" placeholder="Filter by feature name..." />
-      <button id="expandAll" type="button">Expand all</button>
-      <button id="collapseAll" type="button">Collapse all</button>
-      <button id="reload" type="button">Reload</button>
-      <span class="break"></span>
-      <label><input id="hideUnknown" type="checkbox" checked /> Hide unresolved BCD paths</label>
-      <label><input id="showMobile" type="checkbox" checked /> Show mobile versions</label>
-      <span class="status" id="status">Loading compatibility data…</span>
+  <main class="container" id="app">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">ECMAScript compatibility</h1>
+      <p>Compare minimum browser and Node.js versions for each JavaScript feature.</p>
+      <div class="references">
+        <a id="spec" href="https://tc39.es/ecma262/multipage/" target="_blank" rel="noreferrer">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Latest spec update <strong id="specDate">Loading…</strong>
+        </a>
+        <a href="https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md" target="_blank" rel="noreferrer">TC39 proposals</a>
+        <a href="https://github.com/mdn/browser-compat-data" target="_blank" rel="noreferrer">MDN BCD<span id="bcdVersion"></span></a>
+      </div>
     </section>
 
-    <section id="app" aria-live="polite"></section>
-
+    <section class="panel" aria-label="Compatibility table">
+      <div class="toolbar">
+        <label class="search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input id="filter" type="search" aria-label="Search features" placeholder="Search features…" aria-keyshortcuts="/" />
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <div class="actions">
+          <button id="expandAll" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6-6 6 6M6 15l6 6 6-6"/></svg>
+            Expand all
+          </button>
+          <button id="collapseAll" type="button">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 3 6 6 6-6M6 21l6-6 6 6"/></svg>
+            Collapse all
+          </button>
+          <details id="options">
+            <summary>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+              View
+            </summary>
+            <div class="menu">
+              <label><input id="showMobile" type="checkbox" checked /> Show mobile versions</label>
+              <label><input id="hideUnknown" type="checkbox" checked /> Hide unresolved BCD paths</label>
+            </div>
+          </details>
+          <button id="reload" type="button" aria-label="Reload data" title="Reload data">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8.5 8.5 0 1 0-.7 7M20 4v6h-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="summary">
+        <span id="status" role="status">Loading compatibility data…</span>
+        <div class="legend" aria-label="Support key">
+          <span><i class="supported" aria-hidden="true"></i>Supported</span>
+          <span><i class="partial" aria-hidden="true"></i>Partial</span>
+          <span><i class="unsupported" aria-hidden="true"></i>Unsupported</span>
+          <span><i class="unknown" aria-hidden="true"></i>Unknown</span>
+        </div>
+      </div>
+      <div id="versions" class="table-wrap" tabindex="0" role="region" aria-label="Runtime versions"></div>
+    </section>
     <footer>
-      <p>
-        Feature grouping is hardcoded from TC39 finished proposal publication years.
-        Runtime support is resolved dynamically from <code>@mdn/browser-compat-data</code>.
-      </p>
-      <p>
-        Parent-row semantics: each browser/runtime cell shows the maximum minimum-supported version among visible child features.
-        Unresolved BCD paths are excluded from maximum-version computation and shown as <code>Unknown</code>.
-      </p>
+      Expand an edition to inspect its features. Paired versions show desktop / mobile.
+      <a href="https://github.com/Soul-Master/ecma-compat-table/issues">Report a data issue</a>
     </footer>
   </main>
 
+  <dialog id="methodology" aria-labelledby="sourceTitle">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
+    <h2 id="sourceTitle">Sources &amp; methodology</h2>
+    <h3>Specification date</h3>
+    <p>The date comes from the heading of the <a href="https://tc39.es/ecma262/multipage/" target="_blank" rel="noreferrer">ECMA-262 draft</a>. It can change independently of this table.</p>
+    <h3>Feature selection</h3>
+    <p>This independent project groups features by the publication years in <a href="https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md" target="_blank" rel="noreferrer">TC39’s finished proposals</a>. The <a href="./data/edition-mapping.json" target="_blank" rel="noreferrer">edition mapping</a> is AI-assisted and maintained separately. Candidate editions may change.</p>
+    <h3>Runtime support</h3>
+    <p>The browser loads <a href="https://unpkg.com/@mdn/browser-compat-data/data.json" target="_blank" rel="noreferrer">MDN Browser Compat Data</a> from UNPKG. Edge versions start at Chromium Edge 79. Paired values list desktop first, then Android for Chrome and Firefox or iOS for Safari.</p>
+    <h3>Reading the table</h3>
+    <p>Edition rows show the highest known minimum version among matching features. An unsupported, partial or unknown indicator means that version may not cover every API. Missing paths contribute no version. Expand a row to check individual features.</p>
+  </dialog>
   <script type="module" src="./src/index.mjs"></script>
 </body>
 </html>

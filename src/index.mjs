@@ -10,7 +10,7 @@ const columns = [
     { id: "firefox", label: "Firefox", browserIds: ["firefox", "firefox_android"] },
     { id: "nodejs", label: "Node.js", browserIds: ["nodejs"] },
 ];
-const app = document.querySelector("#app");
+const app = document.querySelector("#versions");
 const filter = document.querySelector("#filter");
 const hideUnknown = document.querySelector("#hideUnknown");
 const showMobile = document.querySelector("#showMobile");
@@ -18,14 +18,35 @@ const reload = document.querySelector("#reload");
 const expandAll = document.querySelector("#expandAll");
 const collapseAll = document.querySelector("#collapseAll");
 const status = document.querySelector("#status");
+const options = document.querySelector("#options");
+const methodology = document.querySelector("#methodology");
+const specDate = document.querySelector("#specDate");
+const bcdVersion = document.querySelector("#bcdVersion");
 
 let bcd = null;
 let resolvedEditions = [];
 let expandedYears = new Set([editions[0].year]);
 let rowPointerDown = null;
 
+document.querySelector("#sources").addEventListener("click", () => methodology.showModal());
+document.addEventListener("click", event => {
+    if (!options.contains(event.target)) options.open = false;
+});
+document.addEventListener("keydown", event => {
+    if (methodology.open) return;
+    if (event.key === "Escape" && options.open) {
+        options.open = false;
+        options.querySelector("summary").focus();
+    }
+    if (event.key === "/" && event.target !== filter && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        options.open = false;
+        filter.focus();
+    }
+});
 reload.addEventListener("click", () => load(true));
 filter.addEventListener("input", () => {
+    app.scrollTop = 0;
     const q = filter.value.trim();
     if (q) expandedYears = new Set(editions.map(e => e.year));
     render();
@@ -41,23 +62,52 @@ app.addEventListener("pointerdown", event => {
 app.addEventListener("click", event => {
     const row = getParentRow(event);
     if (!row) return;
-    if (isSelectingText(event)) return;
+    if (event.detail && isSelectingText(event)) return;
 
-    toggleYear(Number(row.getAttribute("data-toggle-year")));
+    const year = Number(row.dataset.toggleYear);
+    toggleYear(year);
+    app.querySelector(`[data-toggle-year="${year}"] button`).focus({ preventScroll: true });
 });
 
-await load(false);
+load(false);
+
+async function loadSpecDate(cache) {
+    specDate.textContent = "Loading…";
+    try {
+        // Use the date printed by TC39. HTTP Last-Modified can reflect a site rebuild.
+        const res = await fetch(document.querySelector("#spec").href, { cache, signal: AbortSignal.timeout(10000) });
+        if (!res.ok) throw new Error(res.statusText);
+        const html = await res.text();
+        const heading = html.match(/<h1\b[^>]*>\s*Draft ECMA-262\s*\/\s*([A-Za-z]+ \d{1,2}, \d{4})\s*<\/h1>/i);
+        if (!heading) throw new Error("Missing ECMA-262 draft date");
+        const [month, day, year] = heading[1].split(/,? /);
+        const months = ["January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"];
+        const date = new Date(Date.UTC(Number(year), months.indexOf(month), Number(day)));
+        const format = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
+        if (date.toLocaleDateString("en-US", format) !== heading[1]) throw new Error("Invalid draft date");
+        specDate.textContent = date.toLocaleDateString("en-US", { ...format, month: "short" });
+    } catch {
+        specDate.textContent = "Date unavailable";
+    }
+}
 
 async function load(force) {
+    const cache = force ? "reload" : "default";
+    const specRequest = loadSpecDate(cache);
+    reload.disabled = true;
     status.textContent = force ? "Reloading compatibility data…" : "Loading compatibility data…";
-    app.innerHTML = "";
+    app.replaceChildren();
+    resolvedEditions = [];
+    bcdVersion.textContent = "";
 
     try {
         const url = force ? `${BCD_URL}?t=${Date.now()}` : BCD_URL;
-        const res = await fetch(url, { cache: force ? "reload" : "default" });
+        const res = await fetch(url, { cache });
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
 
         bcd = await res.json();
+        if (!bcd.javascript) throw new Error("Missing JavaScript compatibility data");
         resolvedEditions = editions
             .map(edition => ({
                 ...edition,
@@ -65,11 +115,14 @@ async function load(force) {
             }))
             .sort((a, b) => b.year - a.year);
 
-        status.hidden = true;
+        if (bcd.__meta?.version) bcdVersion.textContent = `v${bcd.__meta.version}`;
         render();
-    } catch (err) {
-        status.hidden = false;
-        status.textContent = "Failed to load BCD";
+    } catch {
+        status.textContent = "MDN data unavailable";
+        app.innerHTML = '<p class="empty error">Could not load compatibility data. Check your connection and use Reload data to retry.</p>';
+    } finally {
+        await specRequest;
+        reload.disabled = false;
     }
 }
 
@@ -305,29 +358,28 @@ function getVisibleEditions() {
 }
 
 function render() {
+    if (!resolvedEditions.length) return;
     const visibleEditions = getVisibleEditions();
+    const count = visibleEditions.reduce((sum, edition) => sum + edition.features.length, 0);
+    status.textContent = `${visibleEditions.length} edition${visibleEditions.length === 1 ? "" : "s"} · ${count} feature${count === 1 ? "" : "s"}`;
 
     if (!visibleEditions.length) {
-        app.innerHTML = `<div class="error">No rows match the current filter.</div>`;
+        app.innerHTML = '<p class="empty">No matching features. Try another name or change the view options.</p>';
         return;
     }
 
     app.innerHTML = `
-    <div class="table-wrap">
-        <table>
+    <table aria-label="Minimum supported versions by ECMAScript edition and feature">
         <thead>
             <tr>
-            <th class="feature-col">Feature</th>
-            ${columns.map(c => `<th class="version-col">${escapeHtml(c.label)}</th>`).join("")}
+                <th scope="col">Edition / Feature</th>
+                ${columns.map(c => `<th scope="col"><img src="./assets/${c.id}.${c.id === "nodejs" ? "svg" : "png"}" alt="" width="21" height="21">${escapeHtml(c.label)}</th>`).join("")}
             </tr>
         </thead>
         <tbody>
             ${visibleEditions.map(renderEditionBlock).join("")}
         </tbody>
-        </table>
-    </div>
-    `;
-
+    </table>`;
 }
 
 function toggleYear(year) {
@@ -362,62 +414,51 @@ function renderEditionBlock(edition) {
 }
 
 function renderParentRow(edition, support, isExpanded) {
-    return `<tr class="parent-row" data-toggle-year="${edition.year}">
-    <td>
-        <div class="tree-cell edition-sticky">
-        <button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(edition.name)}">
-            <span class="closed">▶</span>
-            <span class="open">▼</span>
-        </button>
-        <div>
-            <span class="name">${escapeHtml(edition.name)} (${edition.features.length} feature${edition.features.length === 1 ? "" : "s"})</span>
+    const candidate = edition.name.endsWith(" (Candidate)");
+    const name = edition.name.replace(/ \(Candidate\)$/, "");
+    return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-year="${edition.year}">
+    <th scope="row">
+        <div class="tree-cell">
+            <button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(edition.name)}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+            ${escapeHtml(name)}
+            ${candidate ? '<span class="candidate">Candidate</span>' : ""}
+            <span class="count">${edition.features.length} feature${edition.features.length === 1 ? "" : "s"}</span>
         </div>
-        </div>
-    </td>
+    </th>
     ${columns.map(c => renderSupportCell(support[c.id])).join("")}
     </tr>`;
 }
 
 function renderFeatureRow(feature) {
     const query = filter.value.trim();
-    const featureName = highlightMatches(feature.name, query);
+    const featureName = highlightMatches(feature.name, query).replaceAll(".", ".<wbr>");
     const featureTooltip = escapeHtml(`${feature.kind}\n${feature.description}`);
-    // const featurePaths = `BCD: ${feature.resolvedPaths.length ? feature.resolvedPaths.map(path => `${escapeHtml(path)}`).join(", ") : "unresolved from configured paths"}`;
     const nameMarkup = feature.mdnUrl
         ? `<a class="name feature-link" href="${escapeHtml(feature.mdnUrl)}" target="_blank" rel="noreferrer" title="${featureTooltip}">${featureName}</a>`
         : `<span class="name" title="${featureTooltip}">${featureName}</span>`;
 
     return `<tr class="sub-feature">
-    <td>
-        <div class="tree-cell">
-        <div>
-            ${nameMarkup}
-            <span class="meta">${escapeHtml(feature.kind)}</span>
-        </div>
-        </div>
-    </td>
+    <th scope="row">
+        ${nameMarkup}
+        <span class="meta">${escapeHtml(feature.kind)}</span>
+    </th>
     ${columns.map(c => renderSupportCell(feature.support[c.id])).join("")}
     </tr>`;
 }
 
 function renderSupportCell(support) {
+    const state = support.parts && !showMobile.checked ? support.parts[0].state : support.state;
     const text = support.parts ? formatCombinedSupportText(support.parts) : support.text;
-    const tooltipText = support.parts ? formatCombinedSupportTooltip(support.parts) : support.tooltip;
-    const tooltip = tooltipText ? ` title="${escapeHtml(tooltipText)}"` : "";
+    const tooltip = support.parts && showMobile.checked ? formatCombinedSupportTooltip(support.parts) : state;
 
     return `<td>
-    <span class="version ${support.state}"${tooltip}>${icon(support.state)} ${escapeHtml(text)}</span>
-    ${support.notes ? `<div class="notes">${escapeHtml(support.notes)}</div>` : ""}
+        <span class="version ${state}" title="${escapeHtml(tooltip)}">
+            <i class="${state}" role="img" aria-label="${state}"></i>${escapeHtml(text)}
+        </span>
+        ${support.notes ? `<div class="notes">${escapeHtml(support.notes)}</div>` : ""}
     </td>`;
-}
-
-function icon(state) {
-    switch (state) {
-    case "supported": return "✓";
-    case "partial": return "◐";
-    case "unsupported": return "✕";
-    default: return "?";
-    }
 }
 
 function highlightMatches(value, query) {
