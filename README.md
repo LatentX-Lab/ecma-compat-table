@@ -83,6 +83,23 @@ Then open the local URL shown by the command. By default, it is usually:
 http://localhost:8000
 ```
 
+## Validate the edition mapping
+
+Run the following commands from the repository root with Node.js 24. No package installation is required.
+
+```sh
+node --test .github/scripts/validate-mapping.test.mjs
+node .github/scripts/validate-mapping.mjs
+```
+
+The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across the file. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
+
+GitHub Actions runs both commands on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
+
+```sh
+node .github/scripts/validate-mapping.mjs /path/to/data.json
+```
+
 ## How It Works
 
 1. The browser loads `data/edition-mapping.json`.

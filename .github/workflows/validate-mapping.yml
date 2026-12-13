@@ -1,0 +1,25 @@
+name: Validate edition mapping
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Test the validator
+        run: node --test .github/scripts/validate-mapping.test.mjs
+      - name: Validate edition mapping against MDN Browser Compat Data
+        run: node .github/scripts/validate-mapping.mjs
