@@ -83,21 +83,31 @@ Then open the local URL shown by the command. By default, it is usually:
 http://localhost:8000
 ```
 
-## Validate the edition mapping
+## Development tools
 
-Run the following commands from the repository root with Node.js 24. No package installation is required.
+The private npm package at the repository root manages the TypeScript scripts in `tools/`. Use Node.js 24.2 or later. Install the locked dependencies without downloading Chrome, then run strict type-checking and the offline tests.
 
 ```sh
-node --test .github/scripts/validate-mapping.test.mts
-node .github/scripts/validate-mapping.mts
+npm ci --ignore-scripts
+npm test
+```
+
+Run `npm run typecheck` to check all tools against `tsconfig.json` without running tests. The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
+
+## Validate the edition mapping
+
+Run the live check separately from the offline tests.
+
+```sh
+npm run validate
 ```
 
 The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across the file. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
 
-GitHub Actions type-checks the TypeScript validator and tests in strict mode and runs both commands on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
+GitHub Actions runs `npm test` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
 
 ```sh
-node .github/scripts/validate-mapping.mts /path/to/data.json
+npm run validate -- /path/to/data.json
 ```
 
 ## How It Works

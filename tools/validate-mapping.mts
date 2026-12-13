@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const mapping = new URL("../../data/edition-mapping.json", import.meta.url);
+const mapping = new URL("../data/edition-mapping.json", import.meta.url);
 const bcdUrl = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 
 type JsonObject = Record<string, unknown>;

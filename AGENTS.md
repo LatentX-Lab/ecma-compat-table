@@ -4,6 +4,8 @@
 
 Always use TypeScript for application code, scripts, and tests. Use `.ts` or `.mts` for source files. When changing an existing JavaScript module, migrate it to TypeScript and update its callers or build steps. Keep generated JavaScript separate from source files.
 
+Keep Node.js scripts and their tests in `tools/`. Run `npm ci --ignore-scripts` and `npm test` from the repository root to type-check all tools with `tsconfig.json` and run the offline tests.
+
 ## Updating the edition mapping
 
 Apply these rules when updating `data/edition-mapping.json`. Keep the change focused on this file unless the user requests other changes.
@@ -43,7 +45,7 @@ Sort editions by descending `year`. Keep feature names readable and stable. Writ
 
 ## Validation
 
-- Run `node .github/scripts/validate-mapping.mts` with Node.js 24 to check the mapping against live MDN data.
+- Run `npm run validate` with Node.js 24 to check the mapping against live MDN data.
 - Parse the complete file and check field names, types, edition order, and candidate labels.
 - Resolve every path against the downloaded `data.json` and verify that the resulting object has `__compat`. Check every path even if another path for the same feature resolves.
 - Run the app locally. Expand all editions and toggle **Hide unresolved BCD paths** to check for missing rows. A valid path can still lack support data for a particular runtime.

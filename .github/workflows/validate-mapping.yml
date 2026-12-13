@@ -19,11 +19,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Type-check the validator and tests
-        run: |
-          npm install --no-save --ignore-scripts typescript@5.9 @types/node@24
-          npx tsc --strict --noEmit --module nodenext --target es2022 --erasableSyntaxOnly --allowImportingTsExtensions .github/scripts/validate-mapping*.mts
-      - name: Test the validator
-        run: node --test .github/scripts/validate-mapping.test.mts
+      - run: npm ci --ignore-scripts
+      - name: Type-check tools and run tests
+        run: npm test
       - name: Validate edition mapping against MDN Browser Compat Data
-        run: node .github/scripts/validate-mapping.mts
+        run: npm run validate
