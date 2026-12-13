@@ -1,93 +1,49 @@
-# Updating `data/edition-mapping.json` With An LLM
+# Updating the ECMAScript compatibility table
 
-This guide is for maintaining `data/edition-mapping.json` with an LLM, especially OpenAI GPT models. The file is source data for this app, so every generated change should be grounded in official sources and checked against `@mdn/browser-compat-data`.
+Apply these rules when updating `data/edition-mapping.json`. Keep the change focused on this file unless the user requests other changes.
 
-## Authoritative Sources
+## Sources
 
-Use these sources as the basis for updates:
+Use only these two sources for feature, edition, and compatibility decisions.
 
-- TC39 finished proposals: <https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md>
-- MDN Browser Compat Data package: `@mdn/browser-compat-data`
-- MDN Browser Compat Data JSON URL used by the app:
+1. [TC39 finished proposals](https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md) lists finished proposals and their expected publication years.
+2. [MDN Browser Compat Data](https://unpkg.com/@mdn/browser-compat-data/data.json) provides the current `@mdn/browser-compat-data` paths and compatibility records used by the app.
 
-```text
-https://unpkg.com/@mdn/browser-compat-data/data.json
-```
+Read the existing mapping to compare entries and preserve formatting. Do not use other references, including individual proposal repositories, to fill gaps in the two sources.
 
-Do not invent feature names, ECMAScript editions, proposal statuses, or MDN BCD paths. If a feature cannot be confidently mapped to BCD, keep the best candidate path only when it exists in the current BCD JSON. Otherwise leave it out or mark it for manual review before committing.
+## JSON format
 
-## JSON Shape
+Keep the top-level array and the exact fields below. Use four-space indentation and valid JSON without comments.
 
-`data/edition-mapping.json` must remain a JSON array of edition objects:
+| Object | Field | Type |
+| --- | --- | --- |
+| Edition | `name` | String |
+| Edition | `year` | Number |
+| Edition | `features` | Array of feature objects |
+| Feature | `name` | String |
+| Feature | `kind` | String |
+| Feature | `description` | String |
+| Feature | `paths` | Array of BCD path strings |
 
-```json
-[
-  {
-    "name": "ES2026 (Candidate)",
-    "year": 2026,
-    "features": [
-      {
-        "name": "Feature name",
-        "kind": "Feature category",
-        "description": "Short plain-English description.",
-        "paths": [
-          "javascript.builtins.Example"
-        ]
-      }
-    ]
-  }
-]
-```
+Sort editions by descending `year`. Keep feature names readable and stable. Write short, factual, neutral descriptions.
 
-Required rules:
+## Mapping rules
 
-- Keep editions sorted newest first.
-- Keep each `year` as a number.
-- Keep `name`, `kind`, `description`, and every `paths` entry as strings.
-- Keep descriptions short and factual.
-- Use BCD paths from the `javascript` namespace unless there is a clear reason not to.
-- Preserve valid JSON formatting with 4-space indentation.
-- Do not include comments in the JSON file.
+1. Compare the existing features with TC39’s finished proposals by edition. Add missing features, correct inaccurate entries, and move features when TC39 changes their expected year.
+2. Label candidate editions with `(Candidate)`. An expected publication year alone does not confirm publication. If the year is missing or a status change is uncertain, flag it for manual review.
+3. Use existing paths under `javascript` whenever possible. Choose the most specific entry for the syntax, operator, constructor, or method being tracked. Support for a parent API alone cannot establish support for a later change to that API.
+4. When a feature exposes multiple public APIs, include the relevant BCD paths for each API.
+5. Never invent a feature, edition, status, or path. Omit any unverified mapping and list the item and reason for manual review. Keep review notes outside the JSON.
 
-## Update Workflow
+## Validation
 
-1. Read TC39 `finished-proposals.md` and identify finished proposals by edition year.
-2. Compare the proposal list against existing entries in `data/edition-mapping.json`.
-3. Add missing finished features, remove incorrect entries, and update candidate editions when proposals move.
-4. Resolve each feature to one or more existing paths in the current `@mdn/browser-compat-data` JSON.
-5. Prefer specific BCD paths for the feature surface that users care about, such as built-in constructors, methods, syntax, or operators.
-6. When a proposal maps to multiple APIs, include all relevant BCD paths.
-7. Validate that every configured path exists in the downloaded BCD JSON and has a `__compat` object.
-8. Re-run the app locally and check that unresolved paths are expected.
+- Parse the complete file and check field names, types, edition order, and candidate labels.
+- Resolve every path against the downloaded `data.json` and verify that the resulting object has `__compat`. Check every path even if another path for the same feature resolves.
+- Run the app locally. Expand all editions and toggle **Hide unresolved BCD paths** to check for missing rows. A valid path can still lack support data for a particular runtime.
+- Review the diff for unrelated changes and formatting churn.
 
-## Suggested OpenAI GPT Prompt
+## Output
 
-Use a prompt like this when asking an OpenAI GPT model to update the mapping:
+When returning the mapping in chat, return only the complete updated JSON file content. Omit Markdown fences, explanations, diffs, and review notes.
 
-```text
-Update data/edition-mapping.json for this ECMAScript compatibility table.
-
-Use only these authoritative sources:
-- TC39 finished proposals: https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md
-- @mdn/browser-compat-data data.json
-
-Requirements:
-- Keep the JSON schema exactly as-is: edition objects with name, year, and features; feature objects with name, kind, description, and paths.
-- Keep editions sorted newest first.
-- Map each feature to existing @mdn/browser-compat-data paths under the javascript namespace whenever possible.
-- Include multiple paths when a feature has multiple public APIs.
-- Do not invent BCD paths. If unsure, list the item for manual review instead of adding an invalid path.
-- Keep descriptions short, factual, and neutral.
-- Return only the complete updated JSON file content.
-```
-
-## Manual Review Checklist
-
-Before accepting an LLM-generated update:
-
-- The JSON parses successfully.
-- Edition years match TC39 finished proposal data.
-- Feature names are readable and stable enough for the UI.
-- BCD paths exist in the current `@mdn/browser-compat-data` package.
-- No unrelated formatting churn or renamed fields were introduced.
-- Candidate editions are clearly labeled with `(Candidate)`.
+When the user requests a repository edit, write the complete JSON to `data/edition-mapping.json`. Put manual review items and validation results in the pull request description or a separate review report when requested. Never add review fields to the JSON.

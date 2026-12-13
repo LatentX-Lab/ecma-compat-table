@@ -1,6 +1,88 @@
 [
     {
-        "name": "ES2026 (Candidate)",
+        "name": "ES2027 (Candidate)",
+        "year": 2027,
+        "features": [
+            {
+                "name": "Iterator.prototype.chunks() and windows()",
+                "kind": "Iterator API",
+                "description": "Groups values into non-overlapping chunks or overlapping sliding windows.",
+                "paths": [
+                    "javascript.builtins.Iterator.chunks",
+                    "javascript.builtins.Iterator.windows"
+                ]
+            },
+            {
+                "name": "Iterator.prototype.includes()",
+                "kind": "Iterator API",
+                "description": "Checks whether an iterator yields a given value.",
+                "paths": [
+                    "javascript.builtins.Iterator.includes"
+                ]
+            },
+            {
+                "name": "Iterator.prototype.join()",
+                "kind": "Iterator API",
+                "description": "Combines iterator values into a string with an optional separator.",
+                "paths": [
+                    "javascript.builtins.Iterator.join"
+                ]
+            },
+            {
+                "name": "Explicit resource management",
+                "kind": "Resource management",
+                "description": "Adds using and await using declarations to dispose of resources when a scope exits.",
+                "paths": [
+                    "javascript.statements.using",
+                    "javascript.statements.await_using",
+                    "javascript.builtins.Symbol.dispose",
+                    "javascript.builtins.Symbol.asyncDispose",
+                    "javascript.builtins.DisposableStack",
+                    "javascript.builtins.AsyncDisposableStack",
+                    "javascript.builtins.SuppressedError",
+                    "javascript.builtins.Iterator.@@dispose",
+                    "javascript.builtins.AsyncIterator.@@asyncDispose"
+                ]
+            },
+            {
+                "name": "Atomics.pause()",
+                "kind": "Atomics",
+                "description": "Hints to the processor that the current thread is busy-waiting.",
+                "paths": [
+                    "javascript.builtins.Atomics.pause"
+                ]
+            },
+            {
+                "name": "Iterator.zip() and Iterator.zipKeyed()",
+                "kind": "Iterator API",
+                "description": "Combines multiple iterables into an iterator of arrays or keyed objects.",
+                "paths": [
+                    "javascript.builtins.Iterator.zip",
+                    "javascript.builtins.Iterator.zipKeyed"
+                ]
+            },
+            {
+                "name": "Temporal",
+                "kind": "Date and time",
+                "description": "Adds APIs for instants, calendar dates, times, time zones, and durations, plus Date.prototype.toTemporalInstant().",
+                "paths": [
+                    "javascript.builtins.Temporal",
+                    "javascript.builtins.Temporal.Now",
+                    "javascript.builtins.Temporal.Instant",
+                    "javascript.builtins.Temporal.ZonedDateTime",
+                    "javascript.builtins.Temporal.PlainDate",
+                    "javascript.builtins.Temporal.PlainTime",
+                    "javascript.builtins.Temporal.PlainDateTime",
+                    "javascript.builtins.Temporal.PlainYearMonth",
+                    "javascript.builtins.Temporal.PlainMonthDay",
+                    "javascript.builtins.Temporal.Duration",
+                    "javascript.builtins.Date.toTemporalInstant"
+                ]
+            }
+        ]
+    },
+    {
+        "name": "ES2026",
         "year": 2026,
         "features": [
             {
@@ -19,7 +101,7 @@
                 "kind": "JSON",
                 "description": "Extends JSON.parse() reviver callbacks with source-text context and adds raw JSON support for lossless JSON round-tripping.",
                 "paths": [
-                    "javascript.builtins.JSON.parse.reviver_context_parameter",
+                    "javascript.builtins.JSON.parse.reviver_parameter_context_argument",
                     "javascript.builtins.JSON.rawJSON",
                     "javascript.builtins.JSON.isRawJSON"
                 ]
@@ -84,16 +166,6 @@
                 ]
             },
             {
-                "name": "Redeclarable global eval-introduced vars",
-                "kind": "Language semantics",
-                "description": "Allows certain global var declarations introduced by eval to be redeclared in ways aligned with web reality.",
-                "paths": [
-                    "javascript.grammar.redeclaration",
-                    "javascript.grammar.redeclarations",
-                    "javascript.operators.eval"
-                ]
-            },
-            {
                 "name": "Float16Array, DataView float16, and Math.f16round()",
                 "kind": "Numeric / typed arrays",
                 "description": "Adds half-precision 16-bit floating-point typed arrays, DataView accessors, and Math.f16round().",
@@ -117,7 +189,7 @@
                 "kind": "Iterator API",
                 "description": "Adds helper methods to sync iterators, including map, filter, take, drop, flatMap, reduce, toArray, forEach, some, every, find, and Iterator.from().",
                 "paths": [
-                    "javascript.builtins.Iterator",
+                    "javascript.builtins.Iterator.Iterator",
                     "javascript.builtins.Iterator.from",
                     "javascript.builtins.Iterator.map",
                     "javascript.builtins.Iterator.filter",
@@ -137,9 +209,7 @@
                 "kind": "Modules",
                 "description": "Allows importing JSON as modules, normally via import attributes.",
                 "paths": [
-                    "javascript.modules.json_modules",
-                    "javascript.statements.import.json_modules",
-                    "javascript.statements.import.import_attributes_json_modules"
+                    "javascript.statements.import.import_attributes.type_json"
                 ]
             },
             {
@@ -148,8 +218,7 @@
                 "description": "Adds import attributes syntax such as import data from './x.json' with { type: 'json' }.",
                 "paths": [
                     "javascript.statements.import.import_attributes",
-                    "javascript.statements.import.attributes",
-                    "javascript.operators.import.import_attributes"
+                    "javascript.operators.import.options_parameter"
                 ]
             },
             {
@@ -157,9 +226,7 @@
                 "kind": "Regular expression",
                 "description": "Adds inline regular-expression modifiers for locally enabling or disabling flags within part of a pattern.",
                 "paths": [
-                    "javascript.regular_expressions.modifiers",
-                    "javascript.regular_expressions.modifier",
-                    "javascript.regular_expressions.inline_modifiers"
+                    "javascript.regular_expressions.modifier"
                 ]
             },
             {
@@ -181,9 +248,7 @@
                 "kind": "Regular expression",
                 "description": "Allows duplicate RegExp named capture groups when they are in different disjunction alternatives.",
                 "paths": [
-                    "javascript.regular_expressions.named_capturing_group.duplicate_named_capturing_groups",
-                    "javascript.regular_expressions.duplicate_named_capturing_groups",
-                    "javascript.regular_expressions.named_capturing_group"
+                    "javascript.regular_expressions.named_capturing_group.duplicate_named_capturing_groups"
                 ]
             }
         ]
@@ -224,9 +289,11 @@
                 "kind": "Resizable memory",
                 "description": "Adds resizable ArrayBuffer and growable SharedArrayBuffer capabilities.",
                 "paths": [
+                    "javascript.builtins.ArrayBuffer.ArrayBuffer.maxByteLength_option",
                     "javascript.builtins.ArrayBuffer.resize",
                     "javascript.builtins.ArrayBuffer.resizable",
                     "javascript.builtins.ArrayBuffer.maxByteLength",
+                    "javascript.builtins.SharedArrayBuffer.SharedArrayBuffer.maxByteLength_option",
                     "javascript.builtins.SharedArrayBuffer.grow",
                     "javascript.builtins.SharedArrayBuffer.growable",
                     "javascript.builtins.SharedArrayBuffer.maxByteLength"
@@ -237,10 +304,7 @@
                 "kind": "Regular expression",
                 "description": "Adds Unicode set notation, set operations, nested classes, and string properties through the RegExp v flag.",
                 "paths": [
-                    "javascript.builtins.RegExp.unicodeSets",
-                    "javascript.regular_expressions.unicodeSets",
-                    "javascript.regular_expressions.v_flag",
-                    "javascript.regular_expressions.character_class_v_flag"
+                    "javascript.builtins.RegExp.unicodeSets"
                 ]
             },
             {
@@ -283,12 +347,13 @@
             {
                 "name": "Symbols as WeakMap keys",
                 "kind": "Weak collections",
-                "description": "Allows non-registered Symbols to be used as keys in WeakMap, WeakSet, WeakRef, and FinalizationRegistry.",
+                "description": "Allows non-registered symbols as WeakMap keys, WeakSet members, and targets for WeakRef and FinalizationRegistry.",
                 "paths": [
                     "javascript.builtins.WeakMap.symbol_as_keys",
                     "javascript.builtins.WeakSet.symbol_as_keys",
-                    "javascript.builtins.WeakRef.symbol_as_target",
-                    "javascript.builtins.FinalizationRegistry.symbol_as_target"
+                    "javascript.builtins.WeakRef.WeakRef.symbol_as_target",
+                    "javascript.builtins.FinalizationRegistry.register.symbol_as_target",
+                    "javascript.builtins.FinalizationRegistry.unregister.symbol_as_target"
                 ]
             },
             {
@@ -296,9 +361,7 @@
                 "kind": "Syntax",
                 "description": "Allows scripts and modules to start with a Unix-style hashbang comment.",
                 "paths": [
-                    "javascript.grammar.hashbang_comments",
-                    "javascript.grammar.hashbang",
-                    "javascript.lexical_grammar.hashbang_comments"
+                    "javascript.grammar.hashbang_comments"
                 ]
             },
             {
@@ -324,8 +387,7 @@
                 "description": "Adds the cause option to Error constructors for preserving lower-level error context.",
                 "paths": [
                     "javascript.builtins.Error.Error.options_cause_parameter",
-                    "javascript.builtins.Error.cause",
-                    "javascript.builtins.Error.Error.cause"
+                    "javascript.builtins.Error.cause"
                 ]
             },
             {
@@ -333,9 +395,7 @@
                 "kind": "Class syntax",
                 "description": "Adds static blocks for executing class-level initialization logic with access to private state.",
                 "paths": [
-                    "javascript.classes.static_initialization_blocks",
-                    "javascript.classes.static_initialization_block",
-                    "javascript.grammar.class_static_blocks"
+                    "javascript.classes.static.initialization_blocks"
                 ]
             },
             {
@@ -361,9 +421,7 @@
                 "kind": "Class syntax",
                 "description": "Adds private-field brand checks using the #x in obj syntax.",
                 "paths": [
-                    "javascript.operators.in.private_class_fields",
-                    "javascript.classes.private_class_fields_in",
-                    "javascript.classes.private_class_fields_private_in"
+                    "javascript.classes.private_class_fields_in"
                 ]
             },
             {
@@ -371,9 +429,7 @@
                 "kind": "Modules",
                 "description": "Allows await at the top level of ECMAScript modules.",
                 "paths": [
-                    "javascript.operators.await.top_level",
-                    "javascript.modules.top_level_await",
-                    "javascript.operators.await.top_level_await"
+                    "javascript.operators.await.top_level"
                 ]
             },
             {
@@ -381,9 +437,7 @@
                 "kind": "Regular expression",
                 "description": "Adds the RegExp d flag and match .indices result data.",
                 "paths": [
-                    "javascript.builtins.RegExp.hasIndices",
-                    "javascript.regular_expressions.hasIndices",
-                    "javascript.regular_expressions.match_indices"
+                    "javascript.builtins.RegExp.hasIndices"
                 ]
             },
             {
@@ -394,8 +448,7 @@
                     "javascript.classes.public_class_fields",
                     "javascript.classes.private_class_fields",
                     "javascript.classes.private_class_methods",
-                    "javascript.classes.static_class_fields",
-                    "javascript.classes.private_static_methods"
+                    "javascript.classes.static.class_fields"
                 ]
             }
         ]
@@ -409,8 +462,7 @@
                 "kind": "Numeric syntax",
                 "description": "Allows underscores as separators in numeric literals for readability.",
                 "paths": [
-                    "javascript.grammar.numeric_separators",
-                    "javascript.grammar.numeric_separators.numeric_literals"
+                    "javascript.grammar.numeric_separators"
                 ]
             },
             {
@@ -460,8 +512,7 @@
                 "kind": "Modules",
                 "description": "Adds the import.meta meta-property for module metadata such as import.meta.url.",
                 "paths": [
-                    "javascript.operators.import_meta",
-                    "javascript.statements.import_meta"
+                    "javascript.operators.import_meta"
                 ]
             },
             {
@@ -478,16 +529,6 @@
                 "description": "Adds ?. for safely accessing nested properties, calls, and elements.",
                 "paths": [
                     "javascript.operators.optional_chaining"
-                ]
-            },
-            {
-                "name": "for-in mechanics",
-                "kind": "Language semantics",
-                "description": "Specifies for-in property enumeration order and behavior more precisely.",
-                "paths": [
-                    "javascript.statements.for_in.enumeration_order",
-                    "javascript.statements.for_in",
-                    "javascript.grammar.for_in"
                 ]
             },
             {
@@ -509,10 +550,17 @@
             {
                 "name": "BigInt",
                 "kind": "Numeric type",
-                "description": "Adds arbitrary-precision integer values through the BigInt primitive and BigInt object.",
+                "description": "Adds arbitrary-precision integers, 64-bit integer typed arrays, and DataView methods for reading and writing 64-bit integers.",
                 "paths": [
                     "javascript.builtins.BigInt",
-                    "javascript.grammar.bigint_literals"
+                    "javascript.builtins.BigInt.asIntN",
+                    "javascript.builtins.BigInt.asUintN",
+                    "javascript.builtins.BigInt64Array",
+                    "javascript.builtins.BigUint64Array",
+                    "javascript.builtins.DataView.getBigInt64",
+                    "javascript.builtins.DataView.getBigUint64",
+                    "javascript.builtins.DataView.setBigInt64",
+                    "javascript.builtins.DataView.setBigUint64"
                 ]
             },
             {
@@ -520,9 +568,7 @@
                 "kind": "Modules",
                 "description": "Adds import() for asynchronously loading modules from expressions.",
                 "paths": [
-                    "javascript.operators.import",
-                    "javascript.operators.import.dynamic_import",
-                    "javascript.statements.import.dynamic_import"
+                    "javascript.operators.import"
                 ]
             },
             {
@@ -530,7 +576,9 @@
                 "kind": "String API",
                 "description": "Adds matchAll() for iterating over all RegExp matches including capture groups.",
                 "paths": [
-                    "javascript.builtins.String.matchAll"
+                    "javascript.builtins.String.matchAll",
+                    "javascript.builtins.RegExp.@@matchAll",
+                    "javascript.builtins.Symbol.matchAll"
                 ]
             }
         ]
@@ -562,8 +610,7 @@
                 "kind": "JSON",
                 "description": "Requires JSON.stringify() to escape lone surrogates so its output is well-formed Unicode.",
                 "paths": [
-                    "javascript.builtins.JSON.stringify.well_formed_stringify",
-                    "javascript.builtins.JSON.stringify.well_formed"
+                    "javascript.builtins.JSON.stringify.well_formed_stringify"
                 ]
             },
             {
@@ -579,8 +626,7 @@
                 "kind": "Function API",
                 "description": "Requires Function.prototype.toString() to return source text slices more precisely where available.",
                 "paths": [
-                    "javascript.builtins.Function.toString.revision",
-                    "javascript.builtins.Function.toString"
+                    "javascript.builtins.Function.toString.toString_revision"
                 ]
             },
             {
@@ -596,8 +642,7 @@
                 "kind": "Syntax",
                 "description": "Allows U+2028 and U+2029 line separator characters in JavaScript string literals, aligning with JSON.",
                 "paths": [
-                    "javascript.grammar.json_superset",
-                    "javascript.grammar.string_literals.json_superset"
+                    "javascript.builtins.JSON.json_superset"
                 ]
             },
             {
@@ -605,8 +650,7 @@
                 "kind": "Syntax",
                 "description": "Allows catch blocks without a binding parameter.",
                 "paths": [
-                    "javascript.statements.try_catch.optional_catch_binding",
-                    "javascript.grammar.optional_catch_binding"
+                    "javascript.statements.try_catch.optional_catch_binding"
                 ]
             }
         ]
@@ -622,7 +666,12 @@
                 "paths": [
                     "javascript.statements.for_await_of",
                     "javascript.builtins.Symbol.asyncIterator",
-                    "javascript.builtins.AsyncIterator"
+                    "javascript.builtins.AsyncIterator",
+                    "javascript.statements.async_generator_function",
+                    "javascript.operators.async_generator_function",
+                    "javascript.functions.method_definitions.async_generator_methods",
+                    "javascript.builtins.AsyncGenerator",
+                    "javascript.builtins.AsyncGeneratorFunction"
                 ]
             },
             {
@@ -638,8 +687,7 @@
                 "kind": "Regular expression",
                 "description": "Adds Unicode property escapes such as \\p{Script=Greek} and \\P{...}.",
                 "paths": [
-                    "javascript.regular_expressions.unicode_property_escapes",
-                    "javascript.regular_expressions.property_escapes"
+                    "javascript.regular_expressions.unicode_character_class_escape"
                 ]
             },
             {
@@ -647,8 +695,7 @@
                 "kind": "Regular expression",
                 "description": "Adds positive and negative lookbehind assertions.",
                 "paths": [
-                    "javascript.regular_expressions.lookbehind_assertion",
-                    "javascript.regular_expressions.lookbehind"
+                    "javascript.regular_expressions.lookbehind_assertion"
                 ]
             },
             {
@@ -657,8 +704,7 @@
                 "description": "Adds object spread and rest syntax for object literals and destructuring.",
                 "paths": [
                     "javascript.operators.spread.spread_in_object_literals",
-                    "javascript.operators.destructuring.rest_in_objects",
-                    "javascript.grammar.object_rest_spread"
+                    "javascript.operators.destructuring.rest_in_objects"
                 ]
             },
             {
@@ -675,8 +721,7 @@
                 "kind": "Regular expression",
                 "description": "Adds the s flag so . matches line terminator characters.",
                 "paths": [
-                    "javascript.builtins.RegExp.dotAll",
-                    "javascript.regular_expressions.dotAll"
+                    "javascript.builtins.RegExp.dotAll"
                 ]
             },
             {
@@ -684,8 +729,7 @@
                 "kind": "Template literals",
                 "description": "Lifts restrictions on escape sequences in tagged template literals.",
                 "paths": [
-                    "javascript.grammar.template_literals.template_literal_revision",
-                    "javascript.grammar.template_literals"
+                    "javascript.grammar.template_literals.template_literal_revision"
                 ]
             }
         ]
@@ -710,7 +754,9 @@
                 "paths": [
                     "javascript.statements.async_function",
                     "javascript.operators.async_function",
-                    "javascript.operators.await"
+                    "javascript.operators.await",
+                    "javascript.functions.method_definitions.async_methods",
+                    "javascript.builtins.AsyncFunction"
                 ]
             },
             {
@@ -719,7 +765,11 @@
                 "description": "Allows trailing commas in function parameter lists and function calls.",
                 "paths": [
                     "javascript.grammar.trailing_commas.trailing_commas_in_functions",
-                    "javascript.grammar.trailing_commas"
+                    "javascript.statements.function.trailing_comma_in_parameters",
+                    "javascript.statements.generator_function.trailing_comma_in_parameters",
+                    "javascript.operators.function.trailing_comma",
+                    "javascript.operators.generator_function.trailing_comma",
+                    "javascript.functions.arrow_functions.trailing_comma"
                 ]
             },
             {
@@ -764,11 +814,12 @@
                 ]
             },
             {
-                "name": "Array.prototype.includes()",
-                "kind": "Array API",
-                "description": "Adds includes() for checking whether an array contains a value using SameValueZero equality.",
+                "name": "Array.prototype.includes() and TypedArray.prototype.includes()",
+                "kind": "Array / typed array",
+                "description": "Checks whether an array or typed array contains a value using SameValueZero equality.",
                 "paths": [
-                    "javascript.builtins.Array.includes"
+                    "javascript.builtins.Array.includes",
+                    "javascript.builtins.TypedArray.includes"
                 ]
             }
         ]
