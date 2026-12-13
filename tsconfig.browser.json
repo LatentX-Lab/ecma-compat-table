@@ -8,8 +8,8 @@
         "allowImportingTsExtensions": false,
         "noEmitOnError": true,
         "rootDir": ".",
-        "outDir": ".build",
+        "outDir": "_site",
         "newLine": "lf"
     },
-    "include": ["app/**/*.mts"]
+    "include": ["src/**/*.mts"]
 }

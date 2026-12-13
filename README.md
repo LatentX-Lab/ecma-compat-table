@@ -41,7 +41,7 @@ The source data used by this project, including `data/edition-mapping.json`, was
 - `index.html` - the static page, source links and methodology.
 - `src/styles.css` - responsive layout and light and dark themes.
 - `assets/` - local artwork, browser icons from [Browser Logos](https://github.com/alrra/browser-logos) and Node.js and GitHub icons from [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) ([license](assets/devicon-LICENSE.txt)). Logos belong to their respective owners.
-- `app/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
+- `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 
@@ -86,7 +86,7 @@ Open [localhost:8000](http://localhost:8000). Rebuild after editing sources. The
 ## Development tools
 
 `npm run typecheck` checks Node tools and browser code separately with strict TypeScript and an ES2025 target.
-Edit `app/index.mts` and run `npm run build`. TypeScript emits ES2025 modules into `.build/`. The build refreshes `src/index.mjs` and stages the static site in `_site/`. Commit the generated module with source changes because GitHub Pages copies files directly from Git for production and PR previews. CI checks that the tracked module matches the compiler output.
+Edit `src/index.mts` and run `npm run build`. TypeScript emits ES2025 modules into `_site/src/`. All build output stays in the ignored `_site/` directory. The project’s `.npmrc` enforces the Node.js version range in `package.json` during installation.
 
 The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
 
@@ -137,5 +137,6 @@ A pending or failed validation can temporarily remove a preview during another d
 
 Only trusted contributors should have branch write access. Previews share the production
 origin. Forks, Dependabot PRs, merge conflicts and hidden branch path segments are skipped.
-The published files are `index.html` and regular files under `src/`, `assets/` and `data/`.
+Pages compiles browser TypeScript with the compiler and configuration from `main` and copies the HTML, CSS, assets and data.
+The validation workflow also uploads a `preview-site` artifact for each PR. Extract it and serve the directory with `npx http-server`.
 The separate `preview-assets` branch still holds the README screenshot.

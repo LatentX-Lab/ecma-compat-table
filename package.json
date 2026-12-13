@@ -5,7 +5,7 @@
         "node": "^24.2.0"
     },
     "scripts": {
-        "build": "tsc -p tsconfig.json && tsc -p tsconfig.browser.json && node tools/build.mts",
+        "build": "tsc -p tsconfig.json && node tools/build.mts",
         "typecheck": "tsc --project tsconfig.json && tsc --project tsconfig.browser.json --noEmit",
         "validate": "node tools/validate-mapping.mts",
         "capture-preview": "node tools/capture-preview.mts"

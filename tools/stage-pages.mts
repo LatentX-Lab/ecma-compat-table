@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { build } from './build.mts'
 
 interface PullRequest {
     number: number
@@ -17,6 +19,21 @@ function run(command: string, ...args: string[]) {
 }
 
 function stage(tree: string, directory: string) {
+    const source = mkdtempSync(join(tmpdir(), 'ecma-pages-'))
+    try {
+        extract(tree, source)
+        // Only the compiler and configuration from main control preview builds.
+        for (const config of ['tsconfig.json', 'tsconfig.browser.json']) {
+            copyFileSync(config, join(source, config))
+        }
+        build(source, join(source, '_site'))
+        cpSync(join(source, '_site'), directory, { recursive: true })
+    } finally {
+        rmSync(source, { recursive: true, force: true })
+    }
+}
+
+function extract(tree: string, directory: string) {
     const files = run('git', 'ls-tree', '-rz', tree, '--', 'index.html', 'src', 'data', 'assets')
     for (const entry of files.split('\0')) {
         // Exclude symlinks, submodules and hidden files from the Pages artifact.
@@ -50,7 +67,12 @@ for (const { number, user, head } of pages.flat()) {
         console.warn(`Skipping PR #${number}: unable to merge with main`)
         continue
     }
-    stage(tree, '_site/preview/' + head.ref)
+    try {
+        stage(tree, '_site/preview/' + head.ref)
+    } catch (error) {
+        console.warn(`Skipping PR #${number}: preview build failed`, error)
+        continue
+    }
     const branch = parts.map(part => encodeURIComponent(part).replaceAll('(', '%28').replaceAll(')', '%29')).join('/')
     previews.push({ number, url: `https://${owner.toLowerCase()}.github.io/${project}/preview/${branch}/` })
 }

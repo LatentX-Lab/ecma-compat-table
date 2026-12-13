@@ -1,10 +1,18 @@
-import { cpSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { cpSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
-// Pages stages static files from Git, including previews built by the workflow on main.
-const header = '// Generated from app/index.mts by npm run build. Do not edit.\n'
-const browserModule = readFileSync('.build/app/index.mjs', 'utf8')
-writeFileSync('src/index.mjs', header + browserModule)
+export function build(source: string, output: string) {
+    const compiler = resolve('node_modules/typescript/bin/tsc')
+    execFileSync(process.execPath, [compiler, '-p', join(source, 'tsconfig.browser.json'), '--outDir', output], {
+        stdio: 'inherit',
+    })
+    for (const path of ['assets', 'data', 'index.html', 'src/styles.css']) {
+        cpSync(join(source, path), join(output, path), { recursive: true })
+    }
+}
 
-for (const path of ['src', 'assets', 'data', 'index.html']) {
-    cpSync(path, '_site/' + path, { recursive: true })
+if (import.meta.main) {
+    rmSync('_site', { recursive: true, force: true })
+    build('.', '_site')
 }
