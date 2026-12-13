@@ -1,0 +1,17 @@
+{
+    "name": "ecma-compat-table",
+    "private": true,
+    "engines": {
+        "node": ">=24.2.0"
+    },
+    "scripts": {
+        "typecheck": "tsc --project tsconfig.json",
+        "validate": "node tools/validate-mapping.mts",
+        "capture-preview": "node tools/capture-preview.mts"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.5",
+        "puppeteer": "^26.1.0",
+        "typescript": "~5.9.3"
+    }
+}

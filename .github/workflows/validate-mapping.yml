@@ -1,0 +1,26 @@
+name: Validate edition mapping
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Type-check tools
+        run: npm run typecheck
+      - name: Validate edition mapping against MDN Browser Compat Data
+        run: npm run validate

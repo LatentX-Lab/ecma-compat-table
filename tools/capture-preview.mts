@@ -1,5 +1,5 @@
 import puppeteer from "puppeteer";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const pageUrl = process.env.PAGE_URL;
@@ -77,10 +77,8 @@ try {
     throw new Error(`Element not found: ${selector}`);
   }
 
-  await element.screenshot({
-    path: outputPath,
-    type: "png",
-  });
+  const png = await element.screenshot({ type: "png" });
+  await writeFile(outputPath, png);
 
   console.log(`Captured element ${selector} from ${pageUrl} -> ${outputPath}`);
 } finally {

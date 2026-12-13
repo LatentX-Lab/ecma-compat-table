@@ -47,8 +47,8 @@ jobs:
           restore-keys: |
             puppeteer-chrome-${{ runner.os }}-
 
-      - name: Install screenshot dependency
-        run: npm install --no-save --ignore-scripts puppeteer
+      - name: Install development dependencies
+        run: npm ci --ignore-scripts
 
       - name: Install Puppeteer Chrome
         shell: bash
@@ -107,7 +107,7 @@ jobs:
           VIEWPORT_HEIGHT: 800
           NETWORK_IDLE_MS: 1000
           CAPTURE_ELEMENT_SELECTOR: "#app"
-        run: node .github/scripts/capture-preview.mjs
+        run: npm run capture-preview
 
       - name: Publish preview image to preview-assets branch
         shell: bash
