@@ -3,40 +3,80 @@ import editions from '../data/edition-mapping.json' with { type: "json" };
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
 
-const columns = [
+type Edition = typeof editions[number];
+type Feature = Edition["features"][number];
+type ResolvedEdition = Omit<Edition, "features"> & { features: ReturnType<typeof resolveFeature>[] };
+
+interface SupportEntry {
+    version_added: string | boolean | null;
+    version_removed?: string | boolean;
+    partial_implementation?: boolean;
+    notes?: string | string[];
+    flags?: unknown[];
+    prefix?: string;
+    alternative_name?: string;
+}
+
+type Support = SupportEntry | SupportEntry[];
+interface Compatibility {
+    mdn_url?: string;
+    support: Record<string, Support | undefined>;
+}
+
+interface BcdData {
+    javascript: unknown;
+    __meta?: { version?: string };
+}
+
+interface Summary {
+    state: "unknown" | "unsupported" | "partial" | "supported";
+    text: string;
+    notes: string;
+    numericParts?: number[];
+    tooltip?: string;
+    parts?: BrowserSummary[];
+}
+type BrowserSummary = Summary & { browserId: string };
+
+interface Column {
+    id: string;
+    label: string;
+    browserIds: string[];
+}
+
+const columns: Column[] = [
     { id: "chrome", label: "Chrome", browserIds: ["chrome", "chrome_android"] },
     { id: "edge", label: "Edge", browserIds: ["edge"] },
     { id: "safari", label: "Safari", browserIds: ["safari", "safari_ios"] },
     { id: "firefox", label: "Firefox", browserIds: ["firefox", "firefox_android"] },
     { id: "nodejs", label: "Node.js", browserIds: ["nodejs"] },
 ];
-const app = document.querySelector("#versions");
-const filter = document.querySelector("#filter");
-const hideUnknown = document.querySelector("#hideUnknown");
-const showMobile = document.querySelector("#showMobile");
-const reload = document.querySelector("#reload");
-const expandAll = document.querySelector("#expandAll");
-const collapseAll = document.querySelector("#collapseAll");
-const status = document.querySelector("#status");
-const options = document.querySelector("#options");
-const methodology = document.querySelector("#methodology");
-const specDate = document.querySelector("#specDate");
-const bcdVersion = document.querySelector("#bcdVersion");
+const app = document.querySelector<HTMLDivElement>("#versions")!;
+const filter = document.querySelector<HTMLInputElement>("#filter")!;
+const hideUnknown = document.querySelector<HTMLInputElement>("#hideUnknown")!;
+const showMobile = document.querySelector<HTMLInputElement>("#showMobile")!;
+const reload = document.querySelector<HTMLButtonElement>("#reload")!;
+const expandAll = document.querySelector<HTMLButtonElement>("#expandAll")!;
+const collapseAll = document.querySelector<HTMLButtonElement>("#collapseAll")!;
+const status = document.querySelector<HTMLSpanElement>("#status")!;
+const options = document.querySelector<HTMLDetailsElement>("#options")!;
+const methodology = document.querySelector<HTMLDialogElement>("#methodology")!;
+const specDate = document.querySelector<HTMLElement>("#specDate")!;
+const bcdVersion = document.querySelector<HTMLSpanElement>("#bcdVersion")!;
 
-let bcd = null;
-let resolvedEditions = [];
+let resolvedEditions: ResolvedEdition[] = [];
 let expandedYears = new Set([editions[0].year]);
-let rowPointerDown = null;
+let rowPointerDown: { x: number; y: number } | null = null;
 
-document.querySelector("#sources").addEventListener("click", () => methodology.showModal());
+document.querySelector<HTMLButtonElement>("#sources")!.addEventListener("click", () => methodology.showModal());
 document.addEventListener("click", event => {
-    if (!options.contains(event.target)) options.open = false;
+    if (event.target instanceof Node && !options.contains(event.target)) options.open = false;
 });
 document.addEventListener("keydown", event => {
     if (methodology.open) return;
     if (event.key === "Escape" && options.open) {
         options.open = false;
-        options.querySelector("summary").focus();
+        options.querySelector("summary")?.focus();
     }
     if (event.key === "/" && event.target !== filter && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
@@ -66,16 +106,16 @@ app.addEventListener("click", event => {
 
     const year = Number(row.dataset.toggleYear);
     toggleYear(year);
-    app.querySelector(`[data-toggle-year="${year}"] button`).focus({ preventScroll: true });
+    app.querySelector<HTMLButtonElement>(`[data-toggle-year="${year}"] button`)?.focus({ preventScroll: true });
 });
 
 load(false);
 
-async function loadSpecDate(cache) {
+async function loadSpecDate(cache: RequestCache) {
     specDate.textContent = "Loading…";
     try {
         // Use the date printed by TC39. HTTP Last-Modified can reflect a site rebuild.
-        const res = await fetch(document.querySelector("#spec").href, { cache, signal: AbortSignal.timeout(10000) });
+        const res = await fetch(document.querySelector<HTMLAnchorElement>("#spec")!.href, { cache, signal: AbortSignal.timeout(10000) });
         if (!res.ok) throw new Error(res.statusText);
         const html = await res.text();
         const heading = html.match(/<h1\b[^>]*>\s*Draft ECMA-262\s*\/\s*([A-Za-z]+ \d{1,2}, \d{4})\s*<\/h1>/i);
@@ -84,7 +124,7 @@ async function loadSpecDate(cache) {
         const months = ["January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December"];
         const date = new Date(Date.UTC(Number(year), months.indexOf(month), Number(day)));
-        const format = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
+        const format: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
         if (date.toLocaleDateString("en-US", format) !== heading[1]) throw new Error("Invalid draft date");
         specDate.textContent = date.toLocaleDateString("en-US", { ...format, month: "short" });
     } catch {
@@ -92,7 +132,7 @@ async function loadSpecDate(cache) {
     }
 }
 
-async function load(force) {
+async function load(force: boolean) {
     const cache = force ? "reload" : "default";
     const specRequest = loadSpecDate(cache);
     reload.disabled = true;
@@ -106,12 +146,12 @@ async function load(force) {
         const res = await fetch(url, { cache });
         if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
 
-        bcd = await res.json();
+        const bcd: BcdData = await res.json();
         if (!bcd.javascript) throw new Error("Missing JavaScript compatibility data");
         resolvedEditions = editions
             .map(edition => ({
                 ...edition,
-                features: edition.features.map(resolveFeature),
+                features: edition.features.map(feature => resolveFeature(feature, bcd)),
             }))
             .sort((a, b) => b.year - a.year);
 
@@ -126,29 +166,34 @@ async function load(force) {
     }
 }
 
-function resolveFeature(feature) {
-    const resolvedPaths = feature.paths
-        .map(path => [path, getByPath(bcd, path)])
-        .filter(([, value]) => value?.__compat);
+function resolveFeature(feature: Feature, bcd: BcdData) {
+    const resolvedPaths: string[] = [];
+    const compats: Compatibility[] = [];
+    for (const path of feature.paths) {
+        const compat = getCompatibility(bcd, path);
+        if (!compat) continue;
+        resolvedPaths.push(path);
+        compats.push(compat);
+    }
 
     return {
         ...feature,
-        resolvedPaths: resolvedPaths.map(([path]) => path),
-        mdnUrl: resolvedPaths.map(([, value]) => value.__compat.mdn_url).find(Boolean) ?? null,
+        resolvedPaths,
+        mdnUrl: compats.find(compat => compat.mdn_url)?.mdn_url ?? null,
         support: Object.fromEntries(
-            columns.map(column => [column.id, aggregateCompatForColumn(resolvedPaths.map(([, value]) => value.__compat), column)])
+            columns.map(column => [column.id, aggregateCompatForColumn(compats, column)])
         ),
     };
 }
 
-function aggregateCompatForColumn(compats, column) {
+function aggregateCompatForColumn(compats: Compatibility[], column: Column) {
     if (!compats.length) return summarizeColumn(null, column);
 
     const summaries = compats.map(compat => summarizeColumn(compat, column));
     return aggregateMaximum(summaries, column);
 }
 
-function summarizeColumn(compat, column) {
+function summarizeColumn(compat: Compatibility | null, column: Column): Summary {
     const parts = column.browserIds.map(browserId => {
         const support = summarizeSupport(compat?.support?.[browserId], browserId);
         return { browserId, ...support };
@@ -165,19 +210,19 @@ function summarizeColumn(compat, column) {
     };
 }
 
-function summarizeEdition(edition) {
+function summarizeEdition(edition: ResolvedEdition) {
     return Object.fromEntries(columns.map(column => {
         const childSupports = edition.features.map(feature => feature.support[column.id]);
         return [column.id, aggregateMaximum(childSupports, column)];
     }));
 }
 
-function aggregateMaximum(items, column) {
+function aggregateMaximum(items: Summary[], column: Pick<Column, "browserIds">): Summary {
     if (column.browserIds.length > 1) {
         const byBrowser = column.browserIds.map(browserId => {
             const childBrowserItems = items
                 .map(item => item.parts?.find(p => p.browserId === browserId))
-                .filter(Boolean);
+                .filter(item => item !== undefined);
             return { browserId, ...aggregateMaximum(childBrowserItems, { browserIds: [browserId] }) };
         });
 
@@ -209,20 +254,20 @@ function aggregateMaximum(items, column) {
     };
 }
 
-function aggregateState(items) {
+function aggregateState(items: Summary[]): Summary["state"] {
     if (items.some(item => item.state === "unknown")) return "unknown";
     if (items.some(item => item.state === "unsupported")) return "unsupported";
     if (items.some(item => item.state === "partial")) return "partial";
     return "supported";
 }
 
-function formatCombinedSupportText(parts) {
+function formatCombinedSupportText(parts: BrowserSummary[]) {
     const [desktop, mobile] = parts;
     if (!showMobile.checked || !mobile || desktop.text === mobile.text) return desktop.text;
     return `${desktop.text} / ${mobile.text}`;
 }
 
-function formatCombinedSupportTooltip(parts) {
+function formatCombinedSupportTooltip(parts: BrowserSummary[]) {
     const [desktop, mobile] = parts;
     if (!mobile) return "";
 
@@ -232,17 +277,22 @@ function formatCombinedSupportTooltip(parts) {
     ].join("\n");
 }
 
-function getByPath(root, path) {
-    return path.split(".").reduce((node, key) => node?.[key], root);
+function getCompatibility(root: unknown, path: string): Compatibility | undefined {
+    let node = root;
+    for (const key of path.split(".")) {
+        if (!node || typeof node !== "object") return;
+        node = (node as Record<string, unknown>)[key];
+    }
+    return (node as { __compat?: Compatibility } | null)?.__compat;
 }
 
-function summarizeSupport(value, browserId) {
+function summarizeSupport(value: Support | undefined, browserId: string): Summary {
     if (!value) return { state: "unknown", text: "Unknown", notes: "", numericParts: [] };
 
     const entries = normalizeSupportEntries(value, browserId);
 
     const usable = entries
-        .filter(entry => entry && entry.version_added && entry.version_added !== false)
+        .filter(entry => entry?.version_added)
         .filter(entry => !entry.flags && !entry.prefix && !entry.alternative_name)
         .sort((a, b) => compareVersions(String(a.version_added), String(b.version_added)));
 
@@ -275,7 +325,7 @@ function summarizeSupport(value, browserId) {
     };
 }
 
-function normalizeSupportEntries(value, browserId) {
+function normalizeSupportEntries(value: Support, browserId: string): SupportEntry[] {
     const entries = Array.isArray(value) ? value : [value];
     if (browserId !== "edge") return entries;
 
@@ -298,7 +348,7 @@ function normalizeSupportEntries(value, browserId) {
     });
 }
 
-function compareVersions(a, b) {
+function compareVersions(a: string, b: string) {
     const pa = parseVersion(a);
     const pb = parseVersion(b);
 
@@ -314,7 +364,7 @@ function compareVersions(a, b) {
     return String(a).localeCompare(String(b));
 }
 
-function parseVersion(value) {
+function parseVersion(value: string) {
     return String(value)
         .replace(/^≤/, "")
         .replace(/^preview$/i, "9999")
@@ -323,12 +373,12 @@ function parseVersion(value) {
         .map(Number);
 }
 
-function normalizeNotes(notes) {
+function normalizeNotes(notes: string | string[]) {
     const flat = Array.isArray(notes) ? notes.join(" ") : String(notes);
     return flat.replace(/\s+/g, " ").trim();
 }
 
-function labelForBrowser(browserId) {
+function labelForBrowser(browserId: string) {
     switch (browserId) {
     case "chrome": return "Chrome";
     case "chrome_android": return "Chrome Android";
@@ -382,18 +432,18 @@ function render() {
     </table>`;
 }
 
-function toggleYear(year) {
+function toggleYear(year: number) {
     if (expandedYears.has(year)) expandedYears.delete(year);
     else expandedYears.add(year);
     render();
 }
 
-function getParentRow(event) {
-    const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-    return target?.closest(".parent-row[data-toggle-year]") ?? null;
+function getParentRow(event: Event) {
+    const target = event.target instanceof Element ? event.target : event.target instanceof Node ? event.target.parentElement : null;
+    return target?.closest<HTMLTableRowElement>(".parent-row[data-toggle-year]") ?? null;
 }
 
-function isSelectingText(event) {
+function isSelectingText(event: MouseEvent) {
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed && selection.toString().trim()) return true;
     if (!rowPointerDown) return false;
@@ -403,7 +453,7 @@ function isSelectingText(event) {
     return dx > 4 || dy > 4;
 }
 
-function renderEditionBlock(edition) {
+function renderEditionBlock(edition: ResolvedEdition) {
     const isExpanded = expandedYears.has(edition.year);
     const support = summarizeEdition(edition);
 
@@ -413,7 +463,7 @@ function renderEditionBlock(edition) {
     `;
 }
 
-function renderParentRow(edition, support, isExpanded) {
+function renderParentRow(edition: ResolvedEdition, support: Record<string, Summary>, isExpanded: boolean) {
     const candidate = edition.name.endsWith(" (Candidate)");
     const name = edition.name.replace(/ \(Candidate\)$/, "");
     return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-year="${edition.year}">
@@ -431,7 +481,7 @@ function renderParentRow(edition, support, isExpanded) {
     </tr>`;
 }
 
-function renderFeatureRow(feature) {
+function renderFeatureRow(feature: ReturnType<typeof resolveFeature>) {
     const query = filter.value.trim();
     const featureName = highlightMatches(feature.name, query).replaceAll(".", ".<wbr>");
     const featureTooltip = escapeHtml(`${feature.kind}\n${feature.description}`);
@@ -448,7 +498,7 @@ function renderFeatureRow(feature) {
     </tr>`;
 }
 
-function renderSupportCell(support) {
+function renderSupportCell(support: Summary) {
     const state = support.parts && !showMobile.checked ? support.parts[0].state : support.state;
     const text = support.parts ? formatCombinedSupportText(support.parts) : support.text;
     const tooltip = support.parts && showMobile.checked ? formatCombinedSupportTooltip(support.parts) : state;
@@ -461,7 +511,7 @@ function renderSupportCell(support) {
     </td>`;
 }
 
-function highlightMatches(value, query) {
+function highlightMatches(value: string, query: string) {
     const text = String(value);
     const normalizedQuery = String(query ?? "").trim();
     if (!normalizedQuery) return escapeHtml(text);
@@ -474,11 +524,11 @@ function highlightMatches(value, query) {
     return escapedText.replace(new RegExp(`(${pattern})`, "gi"), "<mark class=\"highlight\">$1</mark>");
 }
 
-function escapeRegExp(value) {
+function escapeRegExp(value: string) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function escapeHtml(value) {
+function escapeHtml(value: string) {
     return String(value)
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")

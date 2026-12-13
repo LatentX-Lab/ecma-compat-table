@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
-      - name: Type-check tools
-        run: npm run typecheck
+      - name: Type-check and build the site
+        run: npm run build
       - name: Validate edition mapping against MDN Browser Compat Data
         run: npm run validate

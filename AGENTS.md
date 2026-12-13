@@ -4,7 +4,7 @@
 
 Always use TypeScript for application code, scripts, and tests. Use `.ts` or `.mts` for source files. When changing an existing JavaScript module, migrate it to TypeScript and update its callers or build steps. Keep generated JavaScript separate from source files.
 
-Keep Node.js scripts in `tools/`. Run `npm ci --ignore-scripts` and `npm run typecheck` from the repository root to type-check all tools with `tsconfig.json`.
+Keep Node.js scripts in `tools/`. Run `npm ci --ignore-scripts` and `npm run typecheck` from the repository root to type-check the tools and browser app. Run `npm run build` to generate the static site in `_site/`.
 
 ## Updating the edition mapping
 
