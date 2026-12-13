@@ -2,16 +2,17 @@
     "name": "ecma-compat-table",
     "private": true,
     "engines": {
-        "node": ">=24.2.0"
+        "node": "^24.2.0"
     },
     "scripts": {
-        "typecheck": "tsc --project tsconfig.json",
+        "build": "tsc -p tsconfig.json && node tools/build.mts",
+        "typecheck": "tsc --project tsconfig.json && tsc --project tsconfig.browser.json --noEmit",
         "validate": "node tools/validate-mapping.mts",
         "capture-preview": "node tools/capture-preview.mts"
     },
     "devDependencies": {
         "@types/node": "^24.19.5",
         "puppeteer": "^26.1.0",
-        "typescript": "~5.9.3"
+        "typescript": "~7.0.2"
     }
 }

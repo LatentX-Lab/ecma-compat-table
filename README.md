@@ -41,7 +41,7 @@ The source data used by this project, including `data/edition-mapping.json`, was
 - `index.html` - the static page, source links and methodology.
 - `src/styles.css` - responsive layout and light and dark themes.
 - `assets/` - local artwork, browser icons from [Browser Logos](https://github.com/alrra/browser-logos) and Node.js and GitHub icons from [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) ([license](assets/devicon-LICENSE.txt)). Logos belong to their respective owners.
-- `src/index.mjs` - the browser-side JavaScript that loads compatibility data and renders the table.
+- `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 
@@ -73,30 +73,22 @@ Important: this repo does not automatically generate a `tsconfig.json` for you. 
 
 ## How To Run
 
-Because the app uses browser modules and fetches compatibility data from a CDN, run it from a local static server.
-
-One simple option is `http-server`:
-
-```sh
-npx http-server
-```
-
-Then open the local URL shown by the command. By default, it is usually:
-
-```text
-http://localhost:8000
-```
-
-## Development tools
-
-The private npm package at the repository root manages the TypeScript scripts in `tools/`. Use Node.js 24.2 or later. Install the locked dependencies without downloading Chrome, then run strict type-checking.
+Use Node.js 24 LTS (24.2 or newer within 24.x). From the repository root, run
 
 ```sh
 npm ci --ignore-scripts
-npm run typecheck
+npm run build
+npx http-server _site -p 8000
 ```
 
-Run `npm run typecheck` to check all tools against `tsconfig.json`. The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
+Open [localhost:8000](http://localhost:8000). Rebuild after editing sources. The browser fetches compatibility data from Unpkg.
+
+## Development tools
+
+`npm run typecheck` checks Node tools and browser code separately with strict TypeScript and an ES2025 target.
+Edit `src/index.mts` and run `npm run build`. TypeScript emits ES2025 modules into `_site/src/`. All build output stays in the ignored `_site/` directory. The project’s `.npmrc` enforces the Node.js version range in `package.json` during installation.
+
+The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
 
 ## Validate the edition mapping
 
@@ -108,7 +100,7 @@ npm run validate
 
 The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across the file. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
 
-GitHub Actions runs `npm run typecheck` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
+GitHub Actions runs `npm run build` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
 
 ```sh
 npm run validate -- /path/to/data.json
@@ -145,5 +137,6 @@ A pending or failed validation can temporarily remove a preview during another d
 
 Only trusted contributors should have branch write access. Previews share the production
 origin. Forks, Dependabot PRs, merge conflicts and hidden branch path segments are skipped.
-The published files are `index.html` and regular files under `src/`, `assets/` and `data/`.
+Pages compiles browser TypeScript with the compiler and configuration from `main` and copies the HTML, CSS, assets and data.
+The validation workflow also uploads a `preview-site` artifact for each PR. Extract it and serve the directory with `npx http-server`.
 The separate `preview-assets` branch still holds the README screenshot.
