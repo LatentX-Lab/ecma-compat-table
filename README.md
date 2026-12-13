@@ -41,7 +41,7 @@ The source data used by this project, including `data/edition-mapping.json`, was
 - `index.html` - the static page, source links and methodology.
 - `src/styles.css` - responsive layout and light and dark themes.
 - `assets/` - local artwork, browser icons from [Browser Logos](https://github.com/alrra/browser-logos) and Node.js and GitHub icons from [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) ([license](assets/devicon-LICENSE.txt)). Logos belong to their respective owners.
-- `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
+- `app/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 
@@ -86,7 +86,7 @@ Open [localhost:8000](http://localhost:8000). Rebuild after editing sources. The
 ## Development tools
 
 `npm run typecheck` checks Node tools and browser code separately with strict TypeScript and an ES2025 target.
-`npm run build` also stages the static site in `_site/`. Local builds and Pages use Node's built-in type stripping to turn `.mts` into `.mjs`. Use erasable TypeScript syntax and write runtime module imports with the `.mjs` extension. This step does not downlevel browser APIs or syntax.
+Edit `app/index.mts` and run `npm run build`. TypeScript emits ES2025 modules into `.build/`. The build refreshes `src/index.mjs` and stages the static site in `_site/`. Commit the generated module with source changes because GitHub Pages copies files directly from Git for production and PR previews. CI checks that the tracked module matches the compiler output.
 
 The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
 

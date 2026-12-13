@@ -22,5 +22,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Type-check and build the site
         run: npm run build
+      - name: Verify the checked-in Pages module is current
+        run: git diff --exit-code -- src/index.mjs
       - name: Validate edition mapping against MDN Browser Compat Data
         run: npm run validate

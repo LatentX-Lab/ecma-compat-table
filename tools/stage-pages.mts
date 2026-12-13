@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
-import { writeAsset } from './build.mts'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 
 interface PullRequest {
     number: number
@@ -22,8 +22,9 @@ function stage(tree: string, directory: string) {
         // Exclude symlinks, submodules and hidden files from the Pages artifact.
         const match = /^100[0-7]{3} blob ([a-f0-9]+)\t(.+)$/.exec(entry)
         if (!match || match[2].split('/').some(part => part.startsWith('.'))) continue
-        const data = execFileSync('git', ['cat-file', 'blob', match[1]], { maxBuffer: 32 * 1024 * 1024 })
-        writeAsset(directory, match[2], data)
+        const path = directory + '/' + match[2]
+        mkdirSync(dirname(path), { recursive: true })
+        writeFileSync(path, execFileSync('git', ['cat-file', 'blob', match[1]], { maxBuffer: 32 * 1024 * 1024 }))
     }
 }
 

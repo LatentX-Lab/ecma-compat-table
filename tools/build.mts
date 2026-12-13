@@ -1,22 +1,10 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
-import { dirname, join } from 'node:path'
+import { cpSync, readFileSync, writeFileSync } from 'node:fs'
 
-// Both local builds and Pages use the same transform without executing browser code.
-export function writeAsset(directory: string, path: string, data: Buffer) {
-    const destination = join(directory, path.replace(/\.mts$/, '.mjs'))
-    mkdirSync(dirname(destination), { recursive: true })
-    writeFileSync(destination, path.endsWith('.mts') ? stripTypeScriptTypes(data.toString('utf8')) : data)
-}
+// Pages stages static files from Git, including previews built by the workflow on main.
+const header = '// Generated from app/index.mts by npm run build. Do not edit.\n'
+const browserModule = readFileSync('.build/app/index.mjs', 'utf8')
+writeFileSync('src/index.mjs', header + browserModule)
 
-if (import.meta.main) {
-    writeAsset('_site', 'index.html', readFileSync('index.html'))
-    for (const directory of ['src', 'assets', 'data']) {
-        for (const file of readdirSync(directory, { recursive: true, withFileTypes: true })) {
-            const path = join(file.parentPath, file.name)
-            if (file.isFile() && !path.split(/[\\/]/).some(part => part.startsWith('.'))) {
-                writeAsset('_site', path, readFileSync(path))
-            }
-        }
-    }
+for (const path of ['src', 'assets', 'data', 'index.html']) {
+    cpSync(path, '_site/' + path, { recursive: true })
 }

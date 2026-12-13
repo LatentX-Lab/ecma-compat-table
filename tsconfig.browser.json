@@ -3,7 +3,13 @@
     "compilerOptions": {
         "lib": ["ES2025", "DOM", "DOM.Iterable"],
         "types": [],
-        "resolveJsonModule": true
+        "resolveJsonModule": true,
+        "noEmit": false,
+        "allowImportingTsExtensions": false,
+        "noEmitOnError": true,
+        "rootDir": ".",
+        "outDir": ".build",
+        "newLine": "lf"
     },
-    "include": ["src/**/*.mts"]
+    "include": ["app/**/*.mts"]
 }
