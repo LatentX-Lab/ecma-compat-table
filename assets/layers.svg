@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190" fill="none">
+  <defs>
+    <linearGradient id="face" x2="1" y2="1">
+      <stop stop-color="#82b5ff"/><stop offset=".55" stop-color="#4979ff"/><stop offset="1" stop-color="#314adc"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#4679ff"/><stop offset=".5" stop-color="#385be4"/><stop offset=".5" stop-color="#2544c7"/><stop offset="1" stop-color="#1537ad"/>
+    </linearGradient>
+    <pattern id="grid" width="72" height="36" patternUnits="userSpaceOnUse">
+      <path d="M0 0 72 36M0 36 72 0" stroke="#7696e2" stroke-width=".7" opacity=".45"/>
+      <circle cx="36" cy="18" r="1.6" fill="#7399f4"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset=".3" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="field"><ellipse cx="240" cy="95" rx="240" ry="95" fill="url(#fade)"/></mask>
+    <g id="layer">
+      <path fill="url(#edge)" d="M-79 0v8q0 3 5 6l65 32q9 4 18 0l65-32q5-3 5-6V0Z"/>
+      <path fill="url(#face)" stroke="#9fc3ff" stroke-width="1.2" d="M-74-5-9-37q9-4 18 0L74-5q10 5 0 10L9 37q-9 4-18 0L-74 5q-10-5 0-10Z"/>
+    </g>
+  </defs>
+  <g mask="url(#field)">
+    <path fill="url(#grid)" d="M0 0H480V190H0Z"/>
+    <path stroke="#6696ff" stroke-width="1.5" d="m36 126 72-36 72 36 144-72 72 36 72-36M108 18l72 36-36 18 144 72 108-54"/>
+    <g fill="#6092ff"><circle cx="108" cy="90" r="4"/><circle cx="396" cy="90" r="4"/><circle cx="180" cy="54" r="3"/><circle cx="324" cy="54" r="3"/></g>
+  </g>
+  <use href="#layer" x="252" y="119" opacity=".35"/>
+  <use href="#layer" x="252" y="92" opacity=".68"/>
+  <use href="#layer" x="252" y="65"/>
+  <path transform="matrix(1 .5 -1 .5 252 65)" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"
+        d="m-13-10-11 10 11 10M5-15-5 15M13-10 24 0 13 10"/>
+</svg>
