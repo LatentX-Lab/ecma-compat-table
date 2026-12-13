@@ -126,3 +126,20 @@ Unresolved MDN data paths are shown as `Unknown`. You can hide or show those row
 - Some ECMAScript features do not map cleanly to a single MDN Browser Compat Data path.
 - The table is a simplified guide, not a complete replacement for reading TypeScript, TC39, runtime, or MDN documentation.
 - TypeScript `target` and `lib` choices may also depend on bundlers, transpilers, polyfills, and your actual deployment environment.
+
+## Pull request previews
+
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+Run **Publish GitHub Pages** from `main` once to publish the site and discover existing PRs.
+
+After validation succeeds, same-repository pull requests targeting `main` get a link in a
+PR comment. For example, `ui/new-table` publishes at
+`https://soul-master.github.io/ecma-compat-table/preview/ui/new-table/`.
+Each deployment rebuilds production from `main` and previews from clean merges with
+the current `main`. Closing or merging a PR removes its preview on the next deployment.
+A pending or failed validation can temporarily remove a preview during another deployment.
+
+Only trusted contributors should have branch write access. Previews share the production
+origin. Forks, Dependabot PRs, merge conflicts and hidden branch path segments are skipped.
+The published files are `index.html` and regular files under `src/`, `assets/` and `data/`.
+The separate `preview-assets` branch still holds the README screenshot.

@@ -1,0 +1,90 @@
+name: Publish GitHub Pages
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Validate edition mapping"]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+# Rebuild from current state so coalesced events cannot lose another PR's preview.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.actor.login != 'dependabot[bot]')) &&
+      (github.event_name != 'pull_request_target' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.stage.outputs.previews }}
+    steps:
+      # Only execute tools from main. PR trees are read as static file blobs.
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - id: stage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/stage-pages.mts
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
+
+  comment:
+    needs: [build, deploy]
+    if: needs.build.outputs.previews != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      matrix:
+        preview: ${{ fromJSON(needs.build.outputs.previews) }}
+    steps:
+      - name: Update preview link
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ matrix.preview.number }}
+          URL: ${{ matrix.preview.url }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          marker='<!-- ecma-pages-preview -->'
+          body="$marker"$'\n'"[Open branch preview]($URL) · Removed when this PR closes."
+          id=$(gh api --paginate "$endpoint" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ecma-pages-preview -->"))) | .id')
+          if [[ -n "$id" ]]; then
+            gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body"
+          else
+            gh api --silent "$endpoint" -f body="$body"
+          fi

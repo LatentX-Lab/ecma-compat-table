@@ -10,7 +10,7 @@ on:
 
   workflow_run:
     workflows:
-      - "pages-build-deployment"
+      - "Publish GitHub Pages"
     types:
       - completed
 
