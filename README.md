@@ -12,6 +12,8 @@ This project is designed to help when choosing TypeScript `target` and `lib` set
 
 The app groups JavaScript features by ECMAScript edition, such as ES2016, ES2020, ES2024, and newer candidate editions.
 
+[Stage 3 proposals](https://github.com/tc39/proposals#stage-3) appear above the editions. They may change before standardization. Clear **View → Hide unresolved BCD paths** to include proposals without specific compatibility records.
+
 Each edition can be expanded to show individual features. For each feature, the table shows support information for:
 
 - Chrome
@@ -42,6 +44,7 @@ The source data used by this project, including `data/edition-mapping.json`, was
 - `src/styles.css` - responsive layout and light and dark themes.
 - `assets/` - local artwork, browser icons from [Browser Logos](https://github.com/alrra/browser-logos) and Node.js and GitHub icons from [Devicon](https://github.com/devicons/devicon/tree/v2.17.0) ([license](assets/devicon-LICENSE.txt)). Logos belong to their respective owners.
 - `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
+- `data/stage-3.json` - active TC39 Stage 3 proposals. Use empty paths when MDN lacks a proposal-specific record. Move finished proposals to their assigned edition when updating the mapping.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 
@@ -98,7 +101,7 @@ Check the mapping against the latest MDN data.
 npm run validate
 ```
 
-The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across the file. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
+The validator checks four-space JSON formatting, exact fields, non-empty values, descending years, edition labels, duplicate feature names within an edition, and duplicate paths across both files. It then downloads the same MDN data as the app and checks every JavaScript path for a `__compat` record. A missing runtime version is allowed. Confirm publication status and feature coverage separately using [AGENTS.md](AGENTS.md).
 
 GitHub Actions runs `npm run build` and `npm run validate` on pull requests and pushes to `main`. If Unpkg is unavailable, the live check fails. To validate offline, pass a saved copy of MDN's `data.json` as the final argument.
 
@@ -108,7 +111,7 @@ npm run validate -- /path/to/data.json
 
 ## How It Works
 
-1. The browser loads `data/edition-mapping.json`.
+1. The browser loads `data/edition-mapping.json` and `data/stage-3.json`.
 2. The app downloads the latest MDN Browser Compat Data from Unpkg.
 3. Each configured feature path is resolved inside the MDN data.
 4. Support versions are summarized for each runtime column.

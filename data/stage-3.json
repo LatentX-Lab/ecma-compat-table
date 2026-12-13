@@ -1,0 +1,69 @@
+[
+    {
+        "name": "Legacy RegExp features in JavaScript",
+        "kind": "Regular expressions",
+        "description": "Specifies legacy match properties and restrictions on RegExp.prototype.compile().",
+        "paths": [
+            "javascript.builtins.RegExp.input",
+            "javascript.builtins.RegExp.lastMatch",
+            "javascript.builtins.RegExp.lastParen",
+            "javascript.builtins.RegExp.leftContext",
+            "javascript.builtins.RegExp.rightContext",
+            "javascript.builtins.RegExp.n",
+            "javascript.builtins.RegExp.compile.rexexp_legacy_features"
+        ]
+    },
+    {
+        "name": "Source Phase Imports (import source and import.source())",
+        "kind": "Modules",
+        "description": "Imports a module's source representation before evaluation.",
+        "paths": [
+            "javascript.statements.import.import_source",
+            "javascript.operators.import.import_source"
+        ]
+    },
+    {
+        "name": "Deferring Module Evaluation (import defer and import.defer())",
+        "kind": "Modules",
+        "description": "Defers evaluation until the module namespace is used.",
+        "paths": [
+            "javascript.statements.import.defer",
+            "javascript.operators.import.defer"
+        ]
+    },
+    {
+        "name": "Non-extensible Applies to Private",
+        "kind": "Classes",
+        "description": "Extends restrictions on non-extensible objects to private elements.",
+        "paths": []
+    },
+    {
+        "name": "Error Stack Accessor",
+        "kind": "Error API",
+        "description": "Specifies an accessor for Error.prototype.stack.",
+        "paths": []
+    },
+    {
+        "name": "RegExp Buffer Boundaries (\\A, \\z, \\Z)",
+        "kind": "Regular expressions",
+        "description": "Adds assertions for the start and end of the input buffer.",
+        "paths": [
+            "javascript.regular_expressions.buffer_boundary_assertion"
+        ]
+    },
+    {
+        "name": "Await Dictionary (Promise.allKeyed() and Promise.allSettledKeyed())",
+        "kind": "Promise API",
+        "description": "Collects promise results by key, preserving the input object's keys.",
+        "paths": [
+            "javascript.builtins.Promise.allKeyed",
+            "javascript.builtins.Promise.allSettledKeyed"
+        ]
+    },
+    {
+        "name": "Curtailing the power of \"Thenables\"",
+        "kind": "Promises",
+        "description": "Limits how thenable objects affect promise resolution.",
+        "paths": []
+    }
+]
