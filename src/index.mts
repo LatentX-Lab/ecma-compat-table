@@ -1,14 +1,16 @@
 import editions from '../data/edition-mapping.json' with { type: "json" };
 import stage3 from '../data/stage-3.json' with { type: "json" };
 
-const stage3Group = { name: "Stage 3", features: stage3 };
-const groups = [stage3Group, ...editions];
+const stage3Group = { id: "stage3", name: "Stage 3", features: stage3 };
+const groups = [stage3Group, ...editions.map(edition => ({ ...edition, id: String(edition.year) }))];
+const groupIds = groups.map(group => group.id);
+const latestEditionId = String(editions[0].year);
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
 
 type Edition = typeof editions[number];
 type Feature = Edition["features"][number];
-type ResolvedEdition = Pick<Edition, "name"> & { features: ReturnType<typeof resolveFeature>[] };
+type ResolvedEdition = { id: string; name: string; features: ReturnType<typeof resolveFeature>[] };
 
 interface SupportEntry {
     version_added: string | boolean | null;
@@ -68,13 +70,78 @@ const specDate = document.querySelector<HTMLElement>("#specDate")!;
 const bcdVersion = document.querySelector<HTMLSpanElement>("#bcdVersion")!;
 
 let resolvedEditions: ResolvedEdition[] = [];
-let expandedGroups = new Set([editions[0].name]);
+let expandedGroups = new Set<string>();
+let editingSearch = false;
 let rowPointerDown: { x: number; y: number } | null = null;
 
-document.querySelector<HTMLButtonElement>("#sources")!.addEventListener("click", () => methodology.showModal());
-document.addEventListener("click", event => {
-    if (event.target instanceof Node && !options.contains(event.target)) options.open = false;
+function restoreView() {
+    const params = new URLSearchParams(location.search);
+    editingSearch = false;
+    const query = params.get("q") ?? "";
+    if (filter.value !== query) app.scrollTop = 0;
+    filter.value = query;
+    showMobile.checked = params.get("mobile") !== "0";
+    hideUnknown.checked = params.get("hideUnknown") !== "0";
+
+    const expanded = params.get("expanded");
+    const ids = expanded?.split(",").filter(id => groupIds.includes(id)) ?? [];
+    if (expanded === "none") expandedGroups.clear();
+    else if (expanded === "all") expandedGroups = new Set(groupIds);
+    else if (ids.length) expandedGroups = new Set(ids);
+    else expandedGroups = new Set(query.trim() ? groupIds : [latestEditionId]);
+
+    const panel = params.get("panel");
+    options.open = panel === "view";
+    if (panel === "sources" && !methodology.open) methodology.showModal();
+    if (panel !== "sources" && methodology.open) methodology.close();
+    if (!panel && params.get("focus") === "search") filter.focus();
+    render();
+}
+
+function saveView(action: "search" | "focus" | "change" = "change") {
+    const url = new URL(location.href);
+    const params = url.searchParams;
+    function set(key: string, value: string) {
+        if (value) params.set(key, value);
+        else params.delete(key);
+    }
+
+    const ids = groupIds.filter(id => expandedGroups.has(id));
+    const expanded = ids.length === groupIds.length ? "all" : ids.join(",") || "none";
+    const defaultExpanded = filter.value.trim() ? "all" : latestEditionId;
+    set("q", filter.value);
+    set("expanded", expanded === defaultExpanded ? "" : expanded);
+    set("mobile", showMobile.checked ? "" : "0");
+    set("hideUnknown", hideUnknown.checked ? "" : "0");
+    set("panel", methodology.open ? "sources" : options.open ? "view" : "");
+    set("focus", action === "focus" ? "search" : "");
+
+    if (url.href === location.href) return;
+    if (action === "search" && editingSearch) history.replaceState(null, "", url);
+    else history.pushState(null, "", url);
+    editingSearch = action === "search" || action === "focus";
+}
+
+function updateTable() {
+    saveView();
+    render();
+}
+
+window.addEventListener("popstate", restoreView);
+document.querySelector<HTMLButtonElement>("#sources")!.addEventListener("click", () => {
+    methodology.showModal();
+    saveView();
 });
+// Native toggle and close events can arrive after a history restoration.
+options.addEventListener("toggle", () => {
+    if (options.open !== (new URLSearchParams(location.search).get("panel") === "view")) saveView();
+});
+methodology.addEventListener("close", () => {
+    if (!methodology.open && new URLSearchParams(location.search).get("panel") === "sources") saveView();
+});
+document.addEventListener("click", event => {
+    if (event.target instanceof Node && !options.contains(event.target) && !reload.contains(event.target)) options.open = false;
+}, { capture: true });
 document.addEventListener("keydown", event => {
     if (methodology.open) return;
     if (event.key === "Escape" && options.open) {
@@ -85,19 +152,21 @@ document.addEventListener("keydown", event => {
         event.preventDefault();
         options.open = false;
         filter.focus();
+        saveView("focus");
     }
 });
 reload.addEventListener("click", () => load(true));
+filter.addEventListener("blur", () => { editingSearch = false; });
 filter.addEventListener("input", () => {
     app.scrollTop = 0;
-    const q = filter.value.trim();
-    if (q) expandedGroups = new Set(groups.map(group => group.name));
+    if (filter.value.trim()) expandedGroups = new Set(groupIds);
+    saveView("search");
     render();
 });
-hideUnknown.addEventListener("change", render);
-showMobile.addEventListener("change", render);
-expandAll.addEventListener("click", () => { expandedGroups = new Set(groups.map(group => group.name)); render(); });
-collapseAll.addEventListener("click", () => { expandedGroups = new Set(); render(); });
+hideUnknown.addEventListener("change", updateTable);
+showMobile.addEventListener("change", updateTable);
+expandAll.addEventListener("click", () => { expandedGroups = new Set(groupIds); updateTable(); });
+collapseAll.addEventListener("click", () => { expandedGroups.clear(); updateTable(); });
 app.addEventListener("pointerdown", event => {
     const row = getParentRow(event);
     rowPointerDown = row ? { x: event.clientX, y: event.clientY } : null;
@@ -112,6 +181,7 @@ app.addEventListener("click", event => {
     app.querySelector<HTMLButtonElement>(`[data-toggle-group="${CSS.escape(group)}"] button`)?.focus({ preventScroll: true });
 });
 
+restoreView();
 load(false);
 
 async function loadSpecDate(cache: RequestCache) {
@@ -437,7 +507,7 @@ function render() {
 function toggleGroup(group: string) {
     if (expandedGroups.has(group)) expandedGroups.delete(group);
     else expandedGroups.add(group);
-    render();
+    updateTable();
 }
 
 function getParentRow(event: Event) {
@@ -456,7 +526,7 @@ function isSelectingText(event: MouseEvent) {
 }
 
 function renderEditionBlock(edition: ResolvedEdition) {
-    const isExpanded = expandedGroups.has(edition.name);
+    const isExpanded = expandedGroups.has(edition.id);
     const support = summarizeEdition(edition);
 
     return `
@@ -469,7 +539,7 @@ function renderParentRow(edition: ResolvedEdition, support: Record<string, Summa
     const badge = edition.name === stage3Group.name ? "Proposals"
         : edition.name.endsWith(" (Candidate)") ? "Candidate" : "";
     const name = edition.name.replace(/ \(Candidate\)$/, "");
-    return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.name)}">
+    return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.id)}">
     <th scope="row">
         <div class="tree-cell">
             <button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(edition.name)}">
