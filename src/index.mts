@@ -38,6 +38,7 @@ interface Summary {
     state: "unknown" | "unsupported" | "partial" | "supported";
     text: string;
     notes: string;
+    removedIn?: string;
     numericParts?: number[];
     tooltip?: string;
     parts?: BrowserSummary[];
@@ -391,6 +392,10 @@ function aggregateMaximum(items: Summary[], column: Pick<Column, "browserIds">):
 
     const usable = items.filter(item => item.numericParts?.length);
     if (!usable.length) {
+        if (items.length === 1) return items[0];
+        // Removal versions never count toward a minimum supported version.
+        const removal = latestRemoval(items.map(item => item.removedIn));
+        if (removal) return removal;
         return {
             state: items.some(item => item.state === "unsupported") ? "unsupported" : "unknown",
             text: items.some(item => item.state === "unsupported") ? "No" : "Unknown",
@@ -440,22 +445,27 @@ function getNode(root: unknown, path: string): BcdNode | undefined {
     return node as BcdNode | undefined;
 }
 
+function latestRemoval(versions: (string | boolean | undefined)[]): Summary | undefined {
+    const removedIn = versions.filter(version => typeof version === "string").sort(compareVersions).at(-1);
+    if (removedIn) return { state: "unsupported", text: `No since ${removedIn}`, removedIn, notes: "" };
+}
+
 function summarizeSupport(value: Support | undefined, browserId: string): Summary {
     if (!value) return { state: "unknown", text: "Unknown", notes: "", numericParts: [] };
 
     const entries = normalizeSupportEntries(value, browserId);
 
-    const usable = entries
-        .filter(entry => entry?.version_added)
-        .filter(entry => !entry.flags && !entry.prefix && !entry.alternative_name)
-        .sort((a, b) => compareVersions(String(a.version_added), String(b.version_added)));
-
-    const full = usable.find(entry => entry.partial_implementation !== true);
-    const partial = usable.find(entry => entry.partial_implementation === true);
-    const chosen = full ?? partial;
+    const usable = entries.filter(entry =>
+        entry?.version_added && !entry.flags && !entry.prefix && !entry.alternative_name
+    );
+    const active = usable.filter(entry => !entry.version_removed)
+        .sort((a, b) => compareVersions(String(b.version_added), String(a.version_added)));
+    const chosen = active.find(entry => !entry.partial_implementation) ?? active[0];
 
     if (!chosen) {
-        const hasExplicitNo = entries.some(entry => entry?.version_added === false);
+        const removal = latestRemoval(usable.map(entry => entry.version_removed));
+        if (removal) return removal;
+        const hasExplicitNo = usable.length > 0 || entries.some(entry => entry?.version_added === false);
         return {
             state: hasExplicitNo ? "unsupported" : "unknown",
             text: hasExplicitNo ? "No" : "Unknown",
@@ -464,10 +474,9 @@ function summarizeSupport(value: Support | undefined, browserId: string): Summar
         };
     }
 
-    const text = String(chosen.version_added);
+    const text = chosen.version_added === true ? "Yes" : String(chosen.version_added);
     const notes = [
         chosen.partial_implementation ? "partial implementation" : "",
-        chosen.version_removed ? `removed in ${chosen.version_removed}` : "",
         chosen.notes ? normalizeNotes(chosen.notes) : "",
     ].filter(Boolean).join("; ");
 
@@ -488,9 +497,9 @@ function normalizeSupportEntries(value: Support, browserId: string): SupportEntr
         if (entry.version_added === true) return entry;
 
         const versionAdded = String(entry.version_added);
-        const versionRemoved = entry.version_removed ? String(entry.version_removed) : null;
+        const versionRemoved = entry.version_removed;
 
-        if (versionRemoved && compareVersions(versionRemoved, EDGE_CHROMIUM_VERSION) <= 0) {
+        if (typeof versionRemoved === "string" && compareVersions(versionRemoved, EDGE_CHROMIUM_VERSION) <= 0) {
             return { ...entry, version_added: false };
         }
 
