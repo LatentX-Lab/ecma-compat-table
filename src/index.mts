@@ -81,7 +81,6 @@ function restoreView() {
     const params = new URLSearchParams(location.search);
     editingSearch = false;
     const query = params.get("q") ?? "";
-    if (filter.value !== query) app.scrollTop = 0;
     filter.value = query;
     showMobile.checked = params.get("mobile") !== "0";
     hideUnknown.checked = params.get("hideUnknown") !== "0";
@@ -192,7 +191,6 @@ document.addEventListener("keydown", event => {
 reload.addEventListener("click", () => load(true));
 filter.addEventListener("blur", () => { editingSearch = false; });
 filter.addEventListener("input", () => {
-    app.scrollTop = 0;
     if (filter.value.trim()) expandedGroups = new Set(groupIds);
     expandedFeatures = defaultFeatures();
     saveView("search");
