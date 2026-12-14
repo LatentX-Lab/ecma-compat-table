@@ -12,9 +12,22 @@ test("table actions round-trip through shared links and browser history", async 
     page.on("pageerror", error => errors.push(error));
     page.setDefaultTimeout(5000);
 
-    // Serve the build under a nested path with one resolved feature and differing mobile support.
+    // Serve the build under a nested path with grouped APIs, nested MDN entries and differing mobile support.
     const support = { chrome: { version_added: "10" }, chrome_android: { version_added: "20" } };
-    const bcd = { javascript: { builtins: { Promise: { try: { __compat: { support } } } } } };
+    const mdn = "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set/union";
+    const bcd = { javascript: {
+        builtins: {
+            Promise: { try: { __compat: { support } } },
+            Set: {
+                union: { __compat: { support, mdn_url: mdn } },
+                intersection: { __compat: { support: { chrome: { version_added: "30" } } } },
+            },
+        },
+        operators: { import: {
+            __compat: { support },
+            defer: { __compat: { support, description: "<code>import.defer()</code>" } },
+        } },
+    } };
     const requests: URL[] = [];
     await page.setRequestInterception(true);
     page.on("request", async request => {
@@ -126,5 +139,38 @@ test("table actions round-trip through shared links and browser history", async 
     await page.reload();
     await ready();
     assert.equal(await page.$eval("input#filter", input => input.value), "a+b & Ω");
+    await open(base + "?expanded=2025#table");
+    const toggle = '[data-toggle-feature="builtins.Set.union"] button';
+    const items = () => page.$$eval(".compat-item th", rows => rows.map(row => row.textContent.trim()));
+    assert.equal(await page.$('[data-toggle-group="2025"] + tr button'), null);
+    assert.equal(await page.$eval(toggle, button => button.getAttribute("aria-expanded")), "false");
+    assert.deepEqual(await items(), []);
+    await page.focus(toggle);
+    await page.keyboard.press("Enter");
+    assert.equal(param("features"), "builtins.Set.union");
+    assert.ok(await page.$(toggle + ':focus[aria-expanded="true"]'));
+    assert.deepEqual(await items(), ["Set.union", "Set.intersection"]);
+    assert.equal(await page.$eval(".compat-item a", a => a.getAttribute("href")), mdn);
+    assert.equal(await page.$eval(".compat-item + .compat-item td", td => td.textContent.trim()), "30 / Unknown");
+    await page.reload();
+    await ready();
+    assert.equal((await items()).length, 2);
+    await page.click(toggle);
+    assert.deepEqual(await items(), []);
+    await page.goBack();
+    assert.equal((await items()).length, 2);
+    await page.goForward();
+    assert.deepEqual(await items(), []);
+    await open(base + "?q=import.defer");
+    assert.deepEqual(await items(), ["operators.import", "import.defer()"]);
+    await page.click("[data-toggle-feature] button");
+    assert.equal(param("features"), "none");
+    await page.reload();
+    await ready();
+    assert.deepEqual(await items(), []);
+    await page.click("#expandAll");
+    assert.equal(param("features"), "all");
+    await page.click("#collapseAll");
+    assert.deepEqual(await items(), []);
     assert.deepEqual(errors, []);
 });

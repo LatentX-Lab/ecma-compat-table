@@ -208,7 +208,11 @@ tbody tr:hover > * { background: var(--soft); }
 .count, .meta { color: var(--muted); font-size: .83rem; font-weight: 400; }
 .count { margin-left: auto; margin-right: 12px; }
 .sub-feature th { font-weight: 500; }
-.sub-feature th:first-child { padding-left: 54px; }
+[data-toggle-feature] { cursor: pointer; }
+.sub-feature th:first-child { position: relative; padding-left: 60px; }
+.sub-feature .twisty { position: absolute; left: 33px; top: 50%; transform: translateY(-50%); }
+.compat-item th:first-child { padding-left: 88px; font-weight: 400; }
+.compat-item > * { background: var(--soft); font-size: .85rem; padding-block: 8px; }
 .feature-link { color: var(--secondary); }
 .feature-link:hover { color: var(--accent); }
 .feature-link::after { margin-left: .3em; width: .76em; height: .76em; color: var(--muted); }
@@ -249,8 +253,10 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   .toolbar { padding: 14px 12px 0; }
   .summary { padding: 12px; }
   table { min-width: 820px; }
-  th:first-child { width: min(39vw, 280px); padding-inline: 12px; }
-  .sub-feature th:first-child { padding-left: 14px; }
+  th:first-child { width: clamp(200px, 39vw, 280px); padding-inline: 12px; }
+  .sub-feature th:first-child { padding-left: 38px; }
+  .sub-feature .twisty { left: 13px; }
+  .compat-item th:first-child { padding-left: 50px; }
   .tree-cell { gap: 4px; }
   .count { display: none; }
 }
