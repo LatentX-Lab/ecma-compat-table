@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const mapping = new URL("../data/edition-mapping.json", import.meta.url);
+const stage3 = new URL("../data/stage-3.json", import.meta.url);
 const bcdUrl = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 
 type JsonObject = Record<string, unknown>;
@@ -13,7 +14,7 @@ function isText(value: unknown): value is string {
     return typeof value === "string" && value.trim() !== "" && value === value.trim();
 }
 
-export function validateMapping(source: string) {
+export function validateMapping(source: string, stageSource?: string) {
     const editions: unknown = JSON.parse(source);
     const errors: string[] = [];
     const paths = new Map<string, string>();
@@ -75,10 +76,22 @@ export function validateMapping(source: string) {
             }
         }
 
-        if (!checkArray(features, `${at}.features`)) continue;
+        checkFeatures(features, `${at}.features`, name);
+    }
+
+    if (stageSource !== undefined) {
+        const proposals: unknown = JSON.parse(stageSource);
+        if (stageSource.replaceAll("\r\n", "\n").replace(/\n$/, "") !== JSON.stringify(proposals, null, 4)) {
+            errors.push("stage-3.json must use four-space JSON formatting without duplicate keys");
+        }
+        checkFeatures(proposals, "stage-3.json", "Stage 3");
+    }
+
+    function checkFeatures(features: unknown, at: string, name: unknown) {
+        if (!checkArray(features, at)) return;
         const names = new Set<string>();
         for (const [j, feature] of features.entries()) {
-            const row = `${at}.features[${j}]`;
+            const row = `${at}[${j}]`;
             if (!checkObject(feature, row, ["name", "kind", "description", "paths"])) continue;
             for (const key of ["name", "kind", "description"]) {
                 if (!isText(feature[key])) errors.push(`${row}.${key} must be a non-empty, trimmed string`);
@@ -121,7 +134,7 @@ async function loadBcd(file?: string): Promise<unknown> {
 }
 
 async function main() {
-    const { errors, paths } = validateMapping(await readFile(mapping, "utf8"));
+    const { errors, paths } = validateMapping(await readFile(mapping, "utf8"), await readFile(stage3, "utf8"));
     if (errors.length) return reportErrors(errors);
 
     const bcd = await loadBcd(process.argv[2]);
@@ -133,7 +146,7 @@ async function main() {
 }
 
 function reportErrors(errors: string[]) {
-    for (const error of errors) console.error(`data/edition-mapping.json ${error}`);
+    for (const error of errors) console.error(`Mapping error: ${error}`);
     process.exitCode = 1;
 }
 

@@ -1,11 +1,14 @@
 import editions from '../data/edition-mapping.json' with { type: "json" };
+import stage3 from '../data/stage-3.json' with { type: "json" };
 
+const stage3Group = { name: "Stage 3", features: stage3 };
+const groups = [stage3Group, ...editions];
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
 
 type Edition = typeof editions[number];
 type Feature = Edition["features"][number];
-type ResolvedEdition = Omit<Edition, "features"> & { features: ReturnType<typeof resolveFeature>[] };
+type ResolvedEdition = Pick<Edition, "name"> & { features: ReturnType<typeof resolveFeature>[] };
 
 interface SupportEntry {
     version_added: string | boolean | null;
@@ -65,7 +68,7 @@ const specDate = document.querySelector<HTMLElement>("#specDate")!;
 const bcdVersion = document.querySelector<HTMLSpanElement>("#bcdVersion")!;
 
 let resolvedEditions: ResolvedEdition[] = [];
-let expandedYears = new Set([editions[0].year]);
+let expandedGroups = new Set([editions[0].name]);
 let rowPointerDown: { x: number; y: number } | null = null;
 
 document.querySelector<HTMLButtonElement>("#sources")!.addEventListener("click", () => methodology.showModal());
@@ -88,13 +91,13 @@ reload.addEventListener("click", () => load(true));
 filter.addEventListener("input", () => {
     app.scrollTop = 0;
     const q = filter.value.trim();
-    if (q) expandedYears = new Set(editions.map(e => e.year));
+    if (q) expandedGroups = new Set(groups.map(group => group.name));
     render();
 });
 hideUnknown.addEventListener("change", render);
 showMobile.addEventListener("change", render);
-expandAll.addEventListener("click", () => { expandedYears = new Set(editions.map(e => e.year)); render(); });
-collapseAll.addEventListener("click", () => { expandedYears = new Set(); render(); });
+expandAll.addEventListener("click", () => { expandedGroups = new Set(groups.map(group => group.name)); render(); });
+collapseAll.addEventListener("click", () => { expandedGroups = new Set(); render(); });
 app.addEventListener("pointerdown", event => {
     const row = getParentRow(event);
     rowPointerDown = row ? { x: event.clientX, y: event.clientY } : null;
@@ -104,9 +107,9 @@ app.addEventListener("click", event => {
     if (!row) return;
     if (event.detail && isSelectingText(event)) return;
 
-    const year = Number(row.dataset.toggleYear);
-    toggleYear(year);
-    app.querySelector<HTMLButtonElement>(`[data-toggle-year="${year}"] button`)?.focus({ preventScroll: true });
+    const group = row.dataset.toggleGroup!;
+    toggleGroup(group);
+    app.querySelector<HTMLButtonElement>(`[data-toggle-group="${CSS.escape(group)}"] button`)?.focus({ preventScroll: true });
 });
 
 load(false);
@@ -148,12 +151,11 @@ async function load(force: boolean) {
 
         const bcd: BcdData = await res.json();
         if (!bcd.javascript) throw new Error("Missing JavaScript compatibility data");
-        resolvedEditions = editions
+        resolvedEditions = groups
             .map(edition => ({
                 ...edition,
                 features: edition.features.map(feature => resolveFeature(feature, bcd)),
-            }))
-            .sort((a, b) => b.year - a.year);
+            }));
 
         if (bcd.__meta?.version) bcdVersion.textContent = `v${bcd.__meta.version}`;
         render();
@@ -400,7 +402,7 @@ function getVisibleEditions() {
             const features = edition.features.filter(feature => {
                 if (hideUnknown.checked && feature.resolvedPaths.length === 0) return false;
                 const haystack = feature.name.toLowerCase();
-                return !q || haystack.includes(q);
+                return !q || edition.name.toLowerCase().includes(q) || haystack.includes(q);
             });
             return { ...edition, features };
         })
@@ -411,7 +413,7 @@ function render() {
     if (!resolvedEditions.length) return;
     const visibleEditions = getVisibleEditions();
     const count = visibleEditions.reduce((sum, edition) => sum + edition.features.length, 0);
-    status.textContent = `${visibleEditions.length} edition${visibleEditions.length === 1 ? "" : "s"} · ${count} feature${count === 1 ? "" : "s"}`;
+    status.textContent = `${visibleEditions.length} group${visibleEditions.length === 1 ? "" : "s"} · ${count} feature${count === 1 ? "" : "s"}`;
 
     if (!visibleEditions.length) {
         app.innerHTML = '<p class="empty">No matching features. Try another name or change the view options.</p>';
@@ -419,10 +421,10 @@ function render() {
     }
 
     app.innerHTML = `
-    <table aria-label="Minimum supported versions by ECMAScript edition and feature">
+    <table aria-label="Minimum supported versions by proposal stage, edition and feature">
         <thead>
             <tr>
-                <th scope="col">Edition / Feature</th>
+                <th scope="col">Group / Feature</th>
                 ${columns.map(c => `<th scope="col"><img src="./assets/${c.id}.${c.id === "nodejs" ? "svg" : "png"}" alt="" width="21" height="21">${escapeHtml(c.label)}</th>`).join("")}
             </tr>
         </thead>
@@ -432,15 +434,15 @@ function render() {
     </table>`;
 }
 
-function toggleYear(year: number) {
-    if (expandedYears.has(year)) expandedYears.delete(year);
-    else expandedYears.add(year);
+function toggleGroup(group: string) {
+    if (expandedGroups.has(group)) expandedGroups.delete(group);
+    else expandedGroups.add(group);
     render();
 }
 
 function getParentRow(event: Event) {
     const target = event.target instanceof Element ? event.target : event.target instanceof Node ? event.target.parentElement : null;
-    return target?.closest<HTMLTableRowElement>(".parent-row[data-toggle-year]") ?? null;
+    return target?.closest<HTMLTableRowElement>(".parent-row[data-toggle-group]") ?? null;
 }
 
 function isSelectingText(event: MouseEvent) {
@@ -454,7 +456,7 @@ function isSelectingText(event: MouseEvent) {
 }
 
 function renderEditionBlock(edition: ResolvedEdition) {
-    const isExpanded = expandedYears.has(edition.year);
+    const isExpanded = expandedGroups.has(edition.name);
     const support = summarizeEdition(edition);
 
     return `
@@ -464,16 +466,17 @@ function renderEditionBlock(edition: ResolvedEdition) {
 }
 
 function renderParentRow(edition: ResolvedEdition, support: Record<string, Summary>, isExpanded: boolean) {
-    const candidate = edition.name.endsWith(" (Candidate)");
+    const badge = edition.name === stage3Group.name ? "Proposals"
+        : edition.name.endsWith(" (Candidate)") ? "Candidate" : "";
     const name = edition.name.replace(/ \(Candidate\)$/, "");
-    return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-year="${edition.year}">
+    return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.name)}">
     <th scope="row">
         <div class="tree-cell">
             <button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(edition.name)}">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
             </button>
             ${escapeHtml(name)}
-            ${candidate ? '<span class="candidate">Candidate</span>' : ""}
+            ${badge ? `<span class="candidate">${badge}</span>` : ""}
             <span class="count">${edition.features.length} feature${edition.features.length === 1 ? "" : "s"}</span>
         </div>
     </th>

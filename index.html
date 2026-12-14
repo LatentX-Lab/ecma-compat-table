@@ -79,7 +79,7 @@
       <div id="versions" class="table-wrap" tabindex="0" role="region" aria-label="Runtime versions"></div>
     </section>
     <footer>
-      Expand an edition to inspect its features. Paired versions show desktop / mobile.
+      Expand a group to inspect its features. Paired versions show desktop / mobile.
       <a href="https://github.com/Soul-Master/ecma-compat-table/issues">Report a data issue</a>
     </footer>
   </main>
@@ -91,10 +91,11 @@
     <p>The date comes from the heading of the <a href="https://tc39.es/ecma262/multipage/" target="_blank" rel="noreferrer">ECMA-262 draft</a>. It can change independently of this table.</p>
     <h3>Feature selection</h3>
     <p>This independent project groups features by the publication years in <a href="https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md" target="_blank" rel="noreferrer">TC39’s finished proposals</a>. The <a href="./data/edition-mapping.json" target="_blank" rel="noreferrer">edition mapping</a> is AI-assisted and maintained separately. Candidate editions may change.</p>
+    <p><a href="https://github.com/tc39/proposals#stage-3" target="_blank" rel="noreferrer">TC39 Stage 3 proposals</a> may change and have no assigned edition. The table includes only proposals with specific MDN compatibility records.</p>
     <h3>Runtime support</h3>
     <p>The browser loads <a href="https://unpkg.com/@mdn/browser-compat-data/data.json" target="_blank" rel="noreferrer">MDN Browser Compat Data</a> from UNPKG. Edge versions start at Chromium Edge 79. Paired values list desktop first, then Android for Chrome and Firefox or iOS for Safari.</p>
     <h3>Reading the table</h3>
-    <p>Edition rows show the highest known minimum version among matching features. An unsupported, partial or unknown indicator means that version may not cover every API. Missing paths contribute no version. Expand a row to check individual features.</p>
+    <p>Group rows show the highest known minimum version among matching features. An unsupported, partial or unknown indicator means that version may not cover every API. Missing paths contribute no version. Expand a row to check individual features.</p>
   </dialog>
   <script type="module" src="./src/index.mjs"></script>
 </body>

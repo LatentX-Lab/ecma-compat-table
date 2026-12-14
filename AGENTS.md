@@ -6,6 +6,12 @@ Always use TypeScript for application code, scripts, and tests. Use `.ts` or `.m
 
 Keep Node.js scripts in `tools/`. Run `npm ci --ignore-scripts` and `npm run typecheck` from the repository root to type-check the tools and browser app. Run `npm run build` to generate the static site in `_site/`.
 
+## Updating Stage 3 proposals
+
+Use [TC39’s active Stage 3 list](https://github.com/tc39/proposals#stage-3) for proposal status and MDN Browser Compat Data for compatibility. Keep `data/stage-3.json` separate from yearly editions and use the feature fields defined below.
+
+Include a proposal only when it has at least one verified, proposal-specific BCD path under `javascript`. Omit proposals without such paths. Never use an empty `paths` array or infer support from a broader API. Verify every path resolves to a `__compat` record with `npm run validate`.
+
 ## Updating the edition mapping
 
 Apply these rules when updating `data/edition-mapping.json`. Keep the change focused on this file unless the user requests other changes.
