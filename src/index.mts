@@ -1,7 +1,8 @@
 import editions from '../data/edition-mapping.json' with { type: "json" };
 import stage3 from '../data/stage-3.json' with { type: "json" };
 
-const groups = [{ name: "Stage 3", features: stage3 }, ...editions];
+const stage3Group = { name: "Stage 3", features: stage3 };
+const groups = [stage3Group, ...editions];
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
 
@@ -465,7 +466,8 @@ function renderEditionBlock(edition: ResolvedEdition) {
 }
 
 function renderParentRow(edition: ResolvedEdition, support: Record<string, Summary>, isExpanded: boolean) {
-    const candidate = edition.name.endsWith(" (Candidate)");
+    const badge = edition.name === stage3Group.name ? "Proposals"
+        : edition.name.endsWith(" (Candidate)") ? "Candidate" : "";
     const name = edition.name.replace(/ \(Candidate\)$/, "");
     return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.name)}">
     <th scope="row">
@@ -474,7 +476,7 @@ function renderParentRow(edition: ResolvedEdition, support: Record<string, Summa
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
             </button>
             ${escapeHtml(name)}
-            ${candidate ? '<span class="candidate">Candidate</span>' : ""}
+            ${badge ? `<span class="candidate">${badge}</span>` : ""}
             <span class="count">${edition.features.length} feature${edition.features.length === 1 ? "" : "s"}</span>
         </div>
     </th>
