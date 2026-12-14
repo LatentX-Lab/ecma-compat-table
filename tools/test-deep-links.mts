@@ -13,14 +13,32 @@ test("table actions round-trip through shared links and browser history", async 
     page.setDefaultTimeout(5000);
 
     // Serve the build under a nested path with grouped APIs, nested MDN entries and differing mobile support.
-    const support = { chrome: { version_added: "10" }, chrome_android: { version_added: "20" } };
+    const support = {
+        chrome: [
+            { version_added: "2", version_removed: "5", notes: "obsolete" },
+            { version_added: "10" },
+            { version_added: "6", version_removed: "9" },
+        ],
+        chrome_android: { version_added: "20" },
+        edge: [{ version_added: "12", version_removed: "18" }, { version_added: "90" }],
+        firefox: [{ version_added: "110", version_removed: "120" }, { version_added: "80", version_removed: "99" }],
+        firefox_android: { version_added: "125" },
+        nodejs: [
+            { version_added: "18.0", version_removed: "19.0" },
+            { version_added: "20.1", partial_implementation: true },
+        ],
+    };
     const mdn = "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set/union";
     const bcd = { javascript: {
         builtins: {
             Promise: { try: { __compat: { support } } },
             Set: {
                 union: { __compat: { support, mdn_url: mdn } },
-                intersection: { __compat: { support: { chrome: { version_added: "30" } } } },
+                intersection: { __compat: { support: {
+                    chrome: { version_added: "30" },
+                    firefox: { version_added: "50" },
+                    firefox_android: { version_added: "60" },
+                } } },
             },
         },
         operators: { import: {
@@ -63,6 +81,13 @@ test("table actions round-trip through shared links and browser history", async 
     await ready();
     assert.deepEqual(await expanded(), ["stage3", "2025"]);
     assert.equal(await page.$eval(".sub-feature td", cell => cell.textContent.trim()), "10 / 20");
+
+    const versions = (row: string) => page.$$eval(row + " .version", cells =>
+        cells.map(cell => [cell.textContent.trim(), cell.querySelector("i")?.getAttribute("aria-label")]));
+    assert.deepEqual(await versions('[data-toggle-group="2025"] + tr'), [
+        ["10 / 20", "supported"], ["90", "supported"], ["Unknown", "unknown"],
+        ["No since 120 / 125", "unsupported"], ["20.1", "partial"],
+    ]);
 
     await page.click("#expandAll");
     assert.equal(param("expanded"), "all");
@@ -150,6 +175,9 @@ test("table actions round-trip through shared links and browser history", async 
     assert.equal(param("features"), "builtins.Set.union");
     assert.ok(await page.$(toggle + ':focus[aria-expanded="true"]'));
     assert.deepEqual(await items(), ["Set.union", "Set.intersection"]);
+    // Firefox 120 removed union. It must not inflate intersection's minimum of 50.
+    assert.deepEqual((await versions('[data-toggle-feature="builtins.Set.union"]'))[3], ["50 / 125", "unsupported"]);
+    assert.equal(await page.$eval(".compat-item td", cell => cell.textContent.trim()), "10 / 20");
     assert.equal(await page.$eval(".compat-item a", a => a.getAttribute("href")), mdn);
     assert.equal(await page.$eval(".compat-item + .compat-item td", td => td.textContent.trim()), "30 / Unknown");
     await page.reload();
