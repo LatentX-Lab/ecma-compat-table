@@ -6,6 +6,23 @@ Always use TypeScript for application code, scripts, and tests. Use `.ts` or `.m
 
 Keep Node.js scripts in `tools/`. Run `npm ci --ignore-scripts` and `npm run typecheck` from the repository root to type-check the tools and browser app. Run `npm run build` to generate the static site in `_site/`.
 
+## Deep links
+
+Keep every page action linkable. Extend `saveView` and `restoreView` in `src/index.mts` when adding controls. Use query parameters on the current URL so production and branch previews both work. Preserve unrelated parameters and the fragment. Keep outbound links as normal anchors.
+
+| Parameter | Behavior |
+| --- | --- |
+| `q=Promise` | Search by feature or group. A search expands all matches by default. |
+| `expanded=stage3,2025` | Open only the listed groups. Use stable years and `stage3`, or `all` / `none`. With no search or selection, open the newest edition. |
+| `mobile=0`, `hideUnknown=0` | Turn off the corresponding View checkboxes. Both default to checked. |
+| `panel=view`, `panel=sources` | Open the View menu or Sources dialog. Clear the parameter on dismissal, including Escape. |
+| `focus=search` | Focus search, as with the `/` shortcut. |
+| `reload=1` | Refresh data on a fresh page load. Never repeat the request on Back or Forward. |
+
+Use `history.pushState` for distinct views and `replaceState` for continued typing or a data refresh. Restore the URL on startup and `popstate` without writing a new history entry. Omit defaults when writing links and ignore invalid values when reading them.
+
+After `npm run build`, run `node --test tools/test-deep-links.mts` with Puppeteer's Chrome installed or `PUPPETEER_EXECUTABLE_PATH` pointing to Chrome. Cover shared links, reloads, and Back and Forward when adding actions.
+
 ## Updating Stage 3 proposals
 
 Use [TC39’s active Stage 3 list](https://github.com/tc39/proposals#stage-3) for proposal status and MDN Browser Compat Data for compatibility. Keep `data/stage-3.json` separate from yearly editions and use the feature fields defined below.
