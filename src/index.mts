@@ -25,6 +25,7 @@ interface SupportEntry {
 type Support = SupportEntry | SupportEntry[];
 interface Compatibility {
     mdn_url?: string;
+    description?: string;
     support: Record<string, Support | undefined>;
 }
 
@@ -71,6 +72,7 @@ const bcdVersion = document.querySelector<HTMLSpanElement>("#bcdVersion")!;
 
 let resolvedEditions: ResolvedEdition[] = [];
 let expandedGroups = new Set<string>();
+let expandedFeatures = new Set<string>();
 let editingSearch = false;
 let rowPointerDown: { x: number; y: number } | null = null;
 
@@ -90,12 +92,36 @@ function restoreView() {
     else if (ids.length) expandedGroups = new Set(ids);
     else expandedGroups = new Set(query.trim() ? groupIds : [latestEditionId]);
 
+    restoreFeatures(params);
     const panel = params.get("panel");
     options.open = panel === "view";
     if (panel === "sources" && !methodology.open) methodology.showModal();
     if (panel !== "sources" && methodology.open) methodology.close();
     if (!panel && params.get("focus") === "search") filter.focus();
     render();
+}
+
+function featureIds() {
+    return resolvedEditions.flatMap(edition => edition.features.filter(feature => feature.items.length > 1)
+        .map(feature => feature.id));
+}
+
+function defaultFeatures() {
+    const q = filter.value.trim().toLowerCase();
+    if (!q) return new Set<string>();
+    return new Set(resolvedEditions.flatMap(edition => edition.features
+        .filter(feature => feature.items.length > 1 && !feature.name.toLowerCase().includes(q)
+            && !edition.name.toLowerCase().includes(q) && matchesItem(feature, q))
+        .map(feature => feature.id)));
+}
+
+function restoreFeatures(params: URLSearchParams) {
+    const value = params.get("features");
+    const ids = featureIds();
+    const selected = value?.split(",").filter(id => ids.includes(id)) ?? [];
+    if (value === "all") expandedFeatures = new Set(ids);
+    else if (value === "none") expandedFeatures.clear();
+    else expandedFeatures = selected.length ? new Set(selected) : defaultFeatures();
 }
 
 function saveView(action: "search" | "focus" | "change" = "change") {
@@ -111,6 +137,13 @@ function saveView(action: "search" | "focus" | "change" = "change") {
     const defaultExpanded = filter.value.trim() ? "all" : latestEditionId;
     set("q", filter.value);
     set("expanded", expanded === defaultExpanded ? "" : expanded);
+    if (resolvedEditions.length) {
+        const available = featureIds();
+        const selected = available.filter(id => expandedFeatures.has(id));
+        const defaults = defaultFeatures();
+        const isDefault = selected.length === defaults.size && selected.every(id => defaults.has(id));
+        set("features", isDefault ? "" : selected.length === available.length ? "all" : selected.join(",") || "none");
+    }
     set("mobile", showMobile.checked ? "" : "0");
     set("hideUnknown", hideUnknown.checked ? "" : "0");
     set("panel", methodology.open ? "sources" : options.open ? "view" : "");
@@ -160,13 +193,22 @@ filter.addEventListener("blur", () => { editingSearch = false; });
 filter.addEventListener("input", () => {
     app.scrollTop = 0;
     if (filter.value.trim()) expandedGroups = new Set(groupIds);
+    expandedFeatures = defaultFeatures();
     saveView("search");
     render();
 });
 hideUnknown.addEventListener("change", updateTable);
 showMobile.addEventListener("change", updateTable);
-expandAll.addEventListener("click", () => { expandedGroups = new Set(groupIds); updateTable(); });
-collapseAll.addEventListener("click", () => { expandedGroups.clear(); updateTable(); });
+expandAll.addEventListener("click", () => {
+    expandedGroups = new Set(groupIds);
+    expandedFeatures = new Set(featureIds());
+    updateTable();
+});
+collapseAll.addEventListener("click", () => {
+    expandedGroups.clear();
+    expandedFeatures.clear();
+    updateTable();
+});
 app.addEventListener("pointerdown", event => {
     const row = getParentRow(event);
     rowPointerDown = row ? { x: event.clientX, y: event.clientY } : null;
@@ -176,9 +218,14 @@ app.addEventListener("click", event => {
     if (!row) return;
     if (event.detail && isSelectingText(event)) return;
 
-    const group = row.dataset.toggleGroup!;
-    toggleGroup(group);
-    app.querySelector<HTMLButtonElement>(`[data-toggle-group="${CSS.escape(group)}"] button`)?.focus({ preventScroll: true });
+    const feature = row.dataset.toggleFeature;
+    const id = feature ?? row.dataset.toggleGroup!;
+    const expanded = feature ? expandedFeatures : expandedGroups;
+    if (expanded.has(id)) expanded.delete(id);
+    else expanded.add(id);
+    updateTable();
+    const attribute = feature ? "data-toggle-feature" : "data-toggle-group";
+    app.querySelector<HTMLButtonElement>(`[${attribute}="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true });
 });
 
 restoreView();
@@ -227,6 +274,7 @@ async function load(force: boolean) {
                 features: edition.features.map(feature => resolveFeature(feature, bcd)),
             }));
 
+        restoreFeatures(new URLSearchParams(location.search));
         if (bcd.__meta?.version) bcdVersion.textContent = `v${bcd.__meta.version}`;
         render();
     } catch {
@@ -238,20 +286,54 @@ async function load(force: boolean) {
     }
 }
 
+type BcdNode = { __compat?: Compatibility } & Record<string, unknown>;
+
+function itemName(path: string, compat: Compatibility) {
+    const fallback = path.replace(/^javascript\.(builtins\.)?/, "");
+    if (!compat.description) return fallback;
+    // BCD labels contain inline HTML. Extract text in an inert template before highlighting.
+    const template = document.createElement("template");
+    template.innerHTML = compat.description;
+    return template.content.textContent || fallback;
+}
+
 function resolveFeature(feature: Feature, bcd: BcdData) {
-    const resolvedPaths: string[] = [];
     const compats: Compatibility[] = [];
+    const items = new Map<string, { compat: Compatibility; url?: string }>();
     for (const path of feature.paths) {
-        const compat = getCompatibility(bcd, path);
-        if (!compat) continue;
-        resolvedPaths.push(path);
+        const node = getNode(bcd, path);
+        if (!node?.__compat) continue;
+        const compat = node.__compat;
         compats.push(compat);
+        items.set(path, { compat, url: compat.mdn_url ?? items.get(path)?.url });
+
+        // Include one level of MDN detail below each root, without flattening
+        // entire namespaces such as Temporal or double-counting mapped children.
+        if (feature.paths.some(parent => path.startsWith(parent + "."))) continue;
+        for (const [key, child] of Object.entries(node)) {
+            const detail = (child as BcdNode | null)?.__compat;
+            if (!detail) continue;
+            items.set(path + "." + key, { compat: detail, url: detail.mdn_url ?? compat.mdn_url });
+        }
     }
 
+    const details = Array.from(items, ([path, { compat, url }]) => ({
+        path, url, name: itemName(path, compat),
+        support: Object.fromEntries(columns.map(column => [column.id, summarizeColumn(compat, column)])),
+    }));
+    const names = details.map(item => item.name);
+    for (const item of details) {
+        if (names.indexOf(item.name) !== names.lastIndexOf(item.name)) {
+            const owner = item.path.split(".").slice(2, -1).join(".");
+            item.name = `${owner} — ${item.name}`;
+        }
+    }
     return {
         ...feature,
-        resolvedPaths,
+        id: feature.paths[0].replace(/^javascript\./, ""),
+        items: details,
         mdnUrl: compats.find(compat => compat.mdn_url)?.mdn_url ?? null,
+        // Later additions on the same MDN page must not change edition minima.
         support: Object.fromEntries(
             columns.map(column => [column.id, aggregateCompatForColumn(compats, column)])
         ),
@@ -349,13 +431,13 @@ function formatCombinedSupportTooltip(parts: BrowserSummary[]) {
     ].join("\n");
 }
 
-function getCompatibility(root: unknown, path: string): Compatibility | undefined {
+function getNode(root: unknown, path: string): BcdNode | undefined {
     let node = root;
     for (const key of path.split(".")) {
         if (!node || typeof node !== "object") return;
         node = (node as Record<string, unknown>)[key];
     }
-    return (node as { __compat?: Compatibility } | null)?.__compat;
+    return node as BcdNode | undefined;
 }
 
 function summarizeSupport(value: Support | undefined, browserId: string): Summary {
@@ -464,15 +546,21 @@ function labelForBrowser(browserId: string) {
     }
 }
 
+type ResolvedFeature = ReturnType<typeof resolveFeature>;
+
+function matchesItem(feature: ResolvedFeature, q: string) {
+    return feature.items.length > 1 && feature.items.some(item => item.name.toLowerCase().includes(q));
+}
+
 function getVisibleEditions() {
     const q = filter.value.trim().toLowerCase();
 
     return resolvedEditions
         .map(edition => {
             const features = edition.features.filter(feature => {
-                if (hideUnknown.checked && feature.resolvedPaths.length === 0) return false;
+                if (hideUnknown.checked && feature.items.length === 0) return false;
                 const haystack = feature.name.toLowerCase();
-                return !q || edition.name.toLowerCase().includes(q) || haystack.includes(q);
+                return !q || edition.name.toLowerCase().includes(q) || haystack.includes(q) || matchesItem(feature, q);
             });
             return { ...edition, features };
         })
@@ -504,15 +592,10 @@ function render() {
     </table>`;
 }
 
-function toggleGroup(group: string) {
-    if (expandedGroups.has(group)) expandedGroups.delete(group);
-    else expandedGroups.add(group);
-    updateTable();
-}
-
 function getParentRow(event: Event) {
     const target = event.target instanceof Element ? event.target : event.target instanceof Node ? event.target.parentElement : null;
-    return target?.closest<HTMLTableRowElement>(".parent-row[data-toggle-group]") ?? null;
+    if (target?.closest("a")) return null;
+    return target?.closest<HTMLTableRowElement>("[data-toggle-group], [data-toggle-feature]") ?? null;
 }
 
 function isSelectingText(event: MouseEvent) {
@@ -542,9 +625,7 @@ function renderParentRow(edition: ResolvedEdition, support: Record<string, Summa
     return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.id)}">
     <th scope="row">
         <div class="tree-cell">
-            <button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(edition.name)}">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
-            </button>
+            ${renderToggle(edition.name, isExpanded)}
             ${escapeHtml(name)}
             ${badge ? `<span class="candidate">${badge}</span>` : ""}
             <span class="count">${edition.features.length} feature${edition.features.length === 1 ? "" : "s"}</span>
@@ -554,21 +635,35 @@ function renderParentRow(edition: ResolvedEdition, support: Record<string, Summa
     </tr>`;
 }
 
-function renderFeatureRow(feature: ReturnType<typeof resolveFeature>) {
-    const query = filter.value.trim();
-    const featureName = highlightMatches(feature.name, query).replaceAll(".", ".<wbr>");
-    const featureTooltip = escapeHtml(`${feature.kind}\n${feature.description}`);
-    const nameMarkup = feature.mdnUrl
-        ? `<a class="name feature-link" href="${escapeHtml(feature.mdnUrl)}" target="_blank" rel="noreferrer" title="${featureTooltip}">${featureName}</a>`
-        : `<span class="name" title="${featureTooltip}">${featureName}</span>`;
+function renderToggle(name: string, isExpanded: boolean) {
+    return `<button class="twisty" type="button" aria-expanded="${isExpanded}" aria-label="${isExpanded ? "Collapse" : "Expand"} ${escapeHtml(name)}">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+            </button>`;
+}
 
-    return `<tr class="sub-feature">
+function renderName(name: string, url: string | null | undefined, tooltip: string) {
+    const label = highlightMatches(name, filter.value.trim()).replaceAll(".", ".<wbr>");
+    return url
+        ? `<a class="name feature-link" href="${escapeHtml(url)}" target="_blank" rel="noreferrer" title="${escapeHtml(tooltip)}">${label}</a>`
+        : `<span class="name" title="${escapeHtml(tooltip)}">${label}</span>`;
+}
+
+function renderFeatureRow(feature: ResolvedFeature) {
+    const count = feature.items.length;
+    const expandable = count > 1;
+    const open = expandable && expandedFeatures.has(feature.id);
+    return `<tr class="sub-feature"${expandable ? ` data-toggle-feature="${escapeHtml(feature.id)}"` : ""}>
     <th scope="row">
-        ${nameMarkup}
-        <span class="meta">${escapeHtml(feature.kind)}</span>
+        ${expandable ? renderToggle(feature.name, open) : ""}
+        ${renderName(feature.name, feature.mdnUrl, feature.kind + "\n" + feature.description)}
+        <span class="meta">${escapeHtml(feature.kind)}${expandable ? ` · ${count} items` : ""}</span>
     </th>
     ${columns.map(c => renderSupportCell(feature.support[c.id])).join("")}
-    </tr>`;
+    </tr>
+    ${open ? feature.items.map(item => `<tr class="compat-item">
+        <th scope="row">${renderName(item.name, item.url, item.path)}</th>
+        ${columns.map(c => renderSupportCell(item.support[c.id])).join("")}
+    </tr>`).join("") : ""}`;
 }
 
 function renderSupportCell(support: Summary) {

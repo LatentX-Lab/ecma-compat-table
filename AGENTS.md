@@ -14,6 +14,7 @@ Keep view changes linkable. Exclude **Reload data** from deep links. Only the bu
 | --- | --- |
 | `q=Promise` | Search by feature or group. A search expands all matches by default. |
 | `expanded=stage3,2025` | Open only the listed groups. Use stable years and `stage3`, or `all` / `none`. With no search or selection, open the newest edition. |
+| `features=builtins.Set.union` | Expand features by comma-separated first BCD paths without `javascript.`, or `all` / `none`. Open the containing group with `expanded`. By default only child-only search matches expand. |
 | `mobile=0`, `hideUnknown=0` | Turn off the corresponding View checkboxes. Both default to checked. |
 | `panel=view`, `panel=sources` | Open the View menu or Sources dialog. Clear the parameter on dismissal, including Escape. |
 | `focus=search` | Focus search, as with the `/` shortcut. |
