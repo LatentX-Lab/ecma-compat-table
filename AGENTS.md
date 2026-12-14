@@ -8,7 +8,7 @@ Keep Node.js scripts in `tools/`. Run `npm ci --ignore-scripts` and `npm run typ
 
 ## Deep links
 
-Keep every page action linkable. Extend `saveView` and `restoreView` in `src/index.mts` when adding controls. Use query parameters on the current URL so production and branch previews both work. Preserve unrelated parameters and the fragment. Keep outbound links as normal anchors.
+Keep view changes linkable. Exclude **Reload data** from deep links. Only the button should force a refresh, and it must preserve the current URL and browser history. Extend `saveView` and `restoreView` in `src/index.mts` when adding view controls. Use query parameters on the current URL so production and branch previews both work. Preserve unrelated parameters and the fragment. Keep outbound links as normal anchors.
 
 | Parameter | Behavior |
 | --- | --- |
@@ -17,9 +17,8 @@ Keep every page action linkable. Extend `saveView` and `restoreView` in `src/ind
 | `mobile=0`, `hideUnknown=0` | Turn off the corresponding View checkboxes. Both default to checked. |
 | `panel=view`, `panel=sources` | Open the View menu or Sources dialog. Clear the parameter on dismissal, including Escape. |
 | `focus=search` | Focus search, as with the `/` shortcut. |
-| `reload=1` | Refresh data on a fresh page load. Never repeat the request on Back or Forward. |
 
-Use `history.pushState` for distinct views and `replaceState` for continued typing or a data refresh. Restore the URL on startup and `popstate` without writing a new history entry. Omit defaults when writing links and ignore invalid values when reading them.
+Use `history.pushState` for distinct views and `replaceState` for continued typing. Restore the URL on startup and `popstate` without writing a new history entry. Omit defaults when writing links and ignore invalid values when reading them.
 
 After `npm run build`, run `node --test tools/test-deep-links.mts` with Puppeteer's Chrome installed or `PUPPETEER_EXECUTABLE_PATH` pointing to Chrome. Cover shared links, reloads, and Back and Forward when adding actions.
 

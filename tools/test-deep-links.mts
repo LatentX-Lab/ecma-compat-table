@@ -95,16 +95,25 @@ test("table actions round-trip through shared links and browser history", async 
     await page.waitForFunction(() => !location.search.includes("panel="));
     assert.equal(param("q"), "Promise");
 
-    await page.click("#reload");
-    await ready();
-    assert.equal(param("reload"), "1");
-    assert.ok(requests.at(-1)?.searchParams.has("t"));
-    await page.reload();
-    await ready();
-    assert.ok(requests.at(-1)?.searchParams.has("t"));
+    for (const menuOpen of [false, true]) {
+        if (menuOpen) {
+            await page.click("#options summary");
+            await page.waitForFunction(() => location.search.includes("panel=view"));
+        }
+        const url = page.url();
+        const length = await page.evaluate(() => history.length);
+        const before = requests.length;
+        await page.click("#reload");
+        await ready();
+        assert.equal(requests.length, before + 1);
+        assert.ok(requests.at(-1)?.searchParams.has("t"));
+        assert.equal(page.url(), url);
+        assert.equal(await page.evaluate(() => history.length), length);
+    }
+    await open(base + "?q=Promise&reload=1");
+    assert.equal(requests.at(-1)?.searchParams.has("t"), false);
     const count = requests.length;
     await page.click("#collapseAll");
-    assert.equal(param("reload"), null);
     await page.goBack();
     assert.equal(requests.length, count);
 

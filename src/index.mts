@@ -98,7 +98,7 @@ function restoreView() {
     render();
 }
 
-function saveView(action: "search" | "focus" | "reload" | "change" = "change") {
+function saveView(action: "search" | "focus" | "change" = "change") {
     const url = new URL(location.href);
     const params = url.searchParams;
     function set(key: string, value: string) {
@@ -115,10 +115,9 @@ function saveView(action: "search" | "focus" | "reload" | "change" = "change") {
     set("hideUnknown", hideUnknown.checked ? "" : "0");
     set("panel", methodology.open ? "sources" : options.open ? "view" : "");
     set("focus", action === "focus" ? "search" : "");
-    set("reload", action === "reload" ? "1" : "");
 
     if (url.href === location.href) return;
-    if (action === "reload" || (action === "search" && editingSearch)) history.replaceState(null, "", url);
+    if (action === "search" && editingSearch) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     editingSearch = action === "search" || action === "focus";
 }
@@ -141,7 +140,7 @@ methodology.addEventListener("close", () => {
     if (!methodology.open && new URLSearchParams(location.search).get("panel") === "sources") saveView();
 });
 document.addEventListener("click", event => {
-    if (event.target instanceof Node && !options.contains(event.target)) options.open = false;
+    if (event.target instanceof Node && !options.contains(event.target) && !reload.contains(event.target)) options.open = false;
 }, { capture: true });
 document.addEventListener("keydown", event => {
     if (methodology.open) return;
@@ -156,10 +155,7 @@ document.addEventListener("keydown", event => {
         saveView("focus");
     }
 });
-reload.addEventListener("click", () => {
-    saveView("reload");
-    load(true);
-});
+reload.addEventListener("click", () => load(true));
 filter.addEventListener("blur", () => { editingSearch = false; });
 filter.addEventListener("input", () => {
     app.scrollTop = 0;
@@ -186,8 +182,7 @@ app.addEventListener("click", event => {
 });
 
 restoreView();
-// Only a fresh navigation or an explicit click should force a network refresh.
-load(new URLSearchParams(location.search).get("reload") === "1");
+load(false);
 
 async function loadSpecDate(cache: RequestCache) {
     specDate.textContent = "Loading…";
