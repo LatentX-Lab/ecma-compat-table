@@ -26,7 +26,7 @@ Parent edition rows summarize the highest minimum version required by the visibl
 
 ## Data Sources
 
-**Latest spec update** shows the date printed in the heading of [TC39’s current ECMA-262 draft](https://tc39.es/ecma262/multipage/). The browser checks this date independently on load and refresh. If the draft is unreachable or its date cannot be read, the page shows “Date unavailable” and keeps the link to TC39. Changes to the draft do not automatically change the edition mapping.
+**Spec snapshot** shows the date of the ECMA-262 draft current at the last edition mapping update. The date links to that revision and stays fixed when you reload data. The [live draft](https://tc39.es/ecma262/multipage/) may be newer.
 
 The table loads [MDN Browser Compat Data](https://unpkg.com/@mdn/browser-compat-data/data.json) from Unpkg and displays the dataset version. Compatibility results can change as MDN updates the data.
 

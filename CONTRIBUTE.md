@@ -42,6 +42,8 @@ The preview workflow installs Chrome separately and runs `npm run capture-previe
 
 ## Validate the edition mapping
 
+When refreshing the edition mapping, record the date from the [ECMA-262 draft heading](https://tc39.es/ecma262/multipage/) in both the text and `datetime` of `#specDate` in `index.html`. Point `#spec` to the corresponding commit in [tc39/ecma262](https://github.com/tc39/ecma262). Keep the snapshot unchanged for MDN data refreshes and Stage 3 edits.
+
 Check the mapping against the latest MDN data.
 
 ```sh

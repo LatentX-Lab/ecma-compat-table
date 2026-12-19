@@ -69,7 +69,6 @@ const collapseAll = document.querySelector<HTMLButtonElement>("#collapseAll")!;
 const status = document.querySelector<HTMLSpanElement>("#status")!;
 const options = document.querySelector<HTMLDetailsElement>("#options")!;
 const methodology = document.querySelector<HTMLDialogElement>("#methodology")!;
-const specDate = document.querySelector<HTMLElement>("#specDate")!;
 const bcdVersion = document.querySelector<HTMLSpanElement>("#bcdVersion")!;
 
 let resolvedEditions: ResolvedEdition[] = [];
@@ -233,30 +232,8 @@ app.addEventListener("click", event => {
 restoreView();
 load(false);
 
-async function loadSpecDate(cache: RequestCache) {
-    specDate.textContent = "Loading…";
-    try {
-        // Use the date printed by TC39. HTTP Last-Modified can reflect a site rebuild.
-        const res = await fetch(document.querySelector<HTMLAnchorElement>("#spec")!.href, { cache, signal: AbortSignal.timeout(10000) });
-        if (!res.ok) throw new Error(res.statusText);
-        const html = await res.text();
-        const heading = html.match(/<h1\b[^>]*>\s*Draft ECMA-262\s*\/\s*([A-Za-z]+ \d{1,2}, \d{4})\s*<\/h1>/i);
-        if (!heading) throw new Error("Missing ECMA-262 draft date");
-        const [month, day, year] = heading[1].split(/,? /);
-        const months = ["January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"];
-        const date = new Date(Date.UTC(Number(year), months.indexOf(month), Number(day)));
-        const format: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
-        if (date.toLocaleDateString("en-US", format) !== heading[1]) throw new Error("Invalid draft date");
-        specDate.textContent = date.toLocaleDateString("en-US", { ...format, month: "short" });
-    } catch {
-        specDate.textContent = "Date unavailable";
-    }
-}
-
 async function load(force: boolean) {
     const cache = force ? "reload" : "default";
-    const specRequest = loadSpecDate(cache);
     reload.disabled = true;
     status.textContent = force ? "Reloading compatibility data…" : "Loading compatibility data…";
     app.replaceChildren();
@@ -283,7 +260,6 @@ async function load(force: boolean) {
         status.textContent = "MDN data unavailable";
         app.innerHTML = '<p class="empty error">Could not load compatibility data. Check your connection and use Reload data to retry.</p>';
     } finally {
-        await specRequest;
         reload.disabled = false;
     }
 }

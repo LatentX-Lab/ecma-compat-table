@@ -51,8 +51,8 @@ test("table actions round-trip through shared links and browser history", async 
     await page.setRequestInterception(true);
     page.on("request", async request => {
         const url = new URL(request.url());
+        if (request.resourceType() === "fetch") requests.push(url);
         if (url.hostname === "unpkg.com") {
-            requests.push(url);
             return request.respond({
                 contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(bcd),
             });
@@ -69,6 +69,14 @@ test("table actions round-trip through shared links and browser history", async 
     const ready = () => page.waitForSelector("#reload:enabled");
     const open = async (url: string) => { await page.goto(url); await ready(); };
     await open(base + "?other=keep#table");
+    assert.deepEqual(requests.map(url => url.hostname), ["unpkg.com"]);
+    const specDate = () => page.$eval("time#specDate", time => time.textContent);
+    const snapshot = await specDate();
+    const isoDate = await page.$eval("time#specDate", time => time.getAttribute("datetime")!);
+    assert.equal(snapshot, new Date(isoDate).toLocaleDateString("en-US", {
+        month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+    }));
+    assert.match(await page.$eval("a#spec", link => link.href), /^https:\/\/github\.com\/tc39\/ecma262\/tree\/[a-f0-9]{40}$/);
     const initial = await expanded();
     assert.equal(initial.length, 1);
     await page.click("#collapseAll");
@@ -80,6 +88,7 @@ test("table actions round-trip through shared links and browser history", async 
     assert.equal(new URL(page.url()).hash, "#table");
     await page.reload();
     await ready();
+    assert.equal(await specDate(), snapshot);
     assert.deepEqual(await expanded(), ["stage3", "2025"]);
     assert.equal(await page.$eval(".sub-feature td", cell => cell.textContent.trim()), "10 / 20");
 
@@ -144,6 +153,7 @@ test("table actions round-trip through shared links and browser history", async 
         const before = requests.length;
         await page.click("#reload");
         await ready();
+        assert.equal(await specDate(), snapshot);
         assert.equal(requests.length, before + 1);
         assert.ok(requests.at(-1)?.searchParams.has("t"));
         assert.equal(page.url(), url);
