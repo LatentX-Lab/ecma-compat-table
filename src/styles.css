@@ -115,7 +115,7 @@ h1 { font-size: clamp(2rem, 3.3vw, 2.75rem); letter-spacing: -.045em; line-heigh
 }
 .toolbar, .summary, footer { justify-content: space-between; gap: 16px; }
 .toolbar { padding: 20px 22px 0; color: var(--secondary); font-size: .9rem; }
-.search { flex: 1; max-width: 430px; position: relative; color: var(--muted); }
+.search { flex: 1; min-width: 0; position: relative; color: var(--muted); }
 .search svg, kbd { position: absolute; pointer-events: none; }
 .search svg { left: 14px; width: 19px; height: 19px; }
 input[type=search], .actions button, summary {
@@ -250,7 +250,6 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   .intro { background: none; padding: 26px 0; }
   .intro p { max-width: none; font-size: 1rem; }
   .toolbar, .summary, footer { align-items: stretch; flex-direction: column; gap: 12px; }
-  .search { max-width: none; }
   .actions { justify-content: space-between; }
   .actions button:not(#reload), details { flex: auto; }
   summary { display: flex; }
