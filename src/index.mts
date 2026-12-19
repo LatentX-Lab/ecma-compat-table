@@ -63,6 +63,7 @@ const filter = document.querySelector<HTMLInputElement>("#filter")!;
 const hideUnknown = document.querySelector<HTMLInputElement>("#hideUnknown")!;
 const showMobile = document.querySelector<HTMLInputElement>("#showMobile")!;
 const reload = document.querySelector<HTMLButtonElement>("#reload")!;
+const themeButton = document.querySelector<HTMLButtonElement>("#darkTheme")!;
 const expandAll = document.querySelector<HTMLButtonElement>("#expandAll")!;
 const collapseAll = document.querySelector<HTMLButtonElement>("#collapseAll")!;
 const status = document.querySelector<HTMLSpanElement>("#status")!;
@@ -146,6 +147,7 @@ function saveView(action: "search" | "focus" | "change" = "change") {
     }
     set("mobile", showMobile.checked ? "" : "0");
     set("hideUnknown", hideUnknown.checked ? "" : "0");
+    params.delete("theme"); // Drop legacy overrides when generating a new link.
     set("panel", methodology.open ? "sources" : options.open ? "view" : "");
     set("focus", action === "focus" ? "search" : "");
 
@@ -173,7 +175,8 @@ methodology.addEventListener("close", () => {
     if (!methodology.open && new URLSearchParams(location.search).get("panel") === "sources") saveView();
 });
 document.addEventListener("click", event => {
-    if (event.target instanceof Node && !options.contains(event.target) && !reload.contains(event.target)) options.open = false;
+    if (!(event.target instanceof Node) || reload.contains(event.target) || themeButton.contains(event.target)) return;
+    if (!options.contains(event.target)) options.open = false;
 }, { capture: true });
 document.addEventListener("keydown", event => {
     if (methodology.open) return;

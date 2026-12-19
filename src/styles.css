@@ -19,28 +19,26 @@
   font: 100%/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 [data-toggle-group="stage3"] .candidate { --tag: #a33c00; --tag-bg: #ffedd5; }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0c1321;
-    --surface: #141e2f;
-    --text: #eff4ff;
-    --secondary: #d1def3;
-    --muted: #adbbd0;
-    --line: #28364c;
-    --border: #384965;
-    --soft: #19263a;
-    --tint: #1d3152;
-    --accent: #93b8ff;
-    --tag: #d5bfff;
-    --tag-bg: #392f56;
-    --green: #5cddb1;
-    --gold: #ffcc78;
-    --red: #ff919b;
-  }
-  [data-toggle-group="stage3"] .candidate { --tag: #ffb86b; --tag-bg: #502707; }
-  .github img { filter: invert(1); }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0c1321;
+  --surface: #141e2f;
+  --text: #eff4ff;
+  --secondary: #d1def3;
+  --muted: #adbbd0;
+  --line: #28364c;
+  --border: #384965;
+  --soft: #19263a;
+  --tint: #1d3152;
+  --accent: #93b8ff;
+  --tag: #d5bfff;
+  --tag-bg: #392f56;
+  --green: #5cddb1;
+  --gold: #ffcc78;
+  --red: #ff919b;
 }
+:root[data-theme="dark"] [data-toggle-group="stage3"] .candidate { --tag: #ffb86b; --tag-bg: #502707; }
+:root[data-theme="dark"] .github img { filter: invert(1); }
 
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
@@ -82,6 +80,9 @@ nav, nav a, .references, .references a, .toolbar, .actions, .search, .summary, .
 nav { min-height: 66px; gap: 22px; color: var(--secondary); font-size: .9rem; font-weight: 550; }
 nav a { color: inherit; gap: 9px; }
 nav button { padding: 7px; }
+#darkTheme { width: 36px; height: 36px; flex: none; }
+#darkTheme svg { width: 20px; height: 20px; }
+#darkTheme[aria-pressed="false"] .sun, #darkTheme[aria-pressed="true"] .moon { display: none; }
 .brand { margin-right: auto; font-size: 1.28rem; font-weight: 730; letter-spacing: -.045em; color: var(--text); }
 .brand:hover { text-decoration: none; }
 .github { padding-left: 24px; border-left: 1px solid var(--border); }
@@ -284,6 +285,11 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   .menu { right: -40px; }
   body:has(#versions table) { min-width: 766px; }
   .intro, .toolbar, .summary, footer { left: 12px; max-width: calc(100vw - 24px); }
+}
+@media (max-width: 375px) {
+  nav { gap: 6px; }
+  #sources svg { display: none; }
+  .github { padding-left: 10px; }
 }
 @media (max-width: 355px) {
   .legend { display: grid; grid-template-columns: 1fr 1fr; }

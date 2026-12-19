@@ -6,6 +6,7 @@
   <title>ECMAScript Compatibility Table</title>
   <meta name="description" content="Compare JavaScript features across Chrome, Edge, Safari, Firefox and Node.js using TC39 proposals and MDN Browser Compat Data." />
   <link rel="icon" href="./assets/mark.svg" />
+  <script type="module" blocking="render" src="./src/theme.mjs"></script>
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
@@ -15,6 +16,10 @@
       <button id="sources" aria-haspopup="dialog">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
         <span>Sources<span class="wide"> &amp; methodology</span></span>
+      </button>
+      <button id="darkTheme" type="button" aria-label="Dark theme" aria-pressed="false" title="Switch to dark theme">
+        <svg class="moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
+        <svg class="sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
       </button>
       <a class="github" href="https://github.com/Soul-Master/ecma-compat-table" aria-label="GitHub repository">
         <img src="./assets/github.svg" alt="" width="20" height="20" /><span class="wide">GitHub</span>

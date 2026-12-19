@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import puppeteer from "puppeteer";
+import { createServer } from "vite";
 
 test("table actions round-trip through shared links and browser history", async t => {
     const browser = await puppeteer.launch({ args: ["--no-sandbox"] });
@@ -200,5 +201,125 @@ test("table actions round-trip through shared links and browser history", async 
     assert.equal(param("features"), "all");
     await page.click("#collapseAll");
     assert.deepEqual(await items(), []);
+
+    await t.test("Vite saves exactly one preference per manual theme toggle", async t => {
+        const server = await createServer({ server: { host: "127.0.0.1", port: 0, hmr: false, watch: null } });
+        t.after(() => server.close());
+        await server.listen();
+        const dev = await browser.newPage();
+        t.after(() => dev.close());
+        dev.setDefaultTimeout(5000);
+        const url = server.resolvedUrls!.local[0];
+        await dev.setRequestInterception(true);
+        dev.on("request", request => request.url().startsWith(url) ? request.continue() : request.abort());
+        await dev.evaluateOnNewDocument(() => {
+            const writes: string[] = [];
+            Object.assign(window, { themeWrites: writes });
+            const setItem = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) {
+                if (this === localStorage && key === "ecma-compat-table.theme") writes.push(value);
+                setItem.call(this, key, value);
+            };
+        });
+        const writes = () => dev.evaluate(() => Reflect.get(window, "themeWrites"));
+        await dev.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+        await dev.goto(url);
+        await dev.waitForSelector('html[data-theme="light"]');
+        await dev.$eval("button#darkTheme", button => button.click());
+        assert.deepEqual(await writes(), []);
+        await dev.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+        await dev.waitForSelector('html[data-theme="dark"]');
+        assert.deepEqual(await writes(), []);
+        await dev.click("#darkTheme");
+        assert.deepEqual(await writes(), ["light"]);
+        assert.ok(await dev.$('html[data-theme="light"]'));
+        await dev.keyboard.press("Space");
+        assert.deepEqual(await writes(), ["light", "dark"]);
+        await dev.reload();
+        assert.deepEqual(await writes(), []);
+    });
+
+    await t.test("theme follows the system until overridden and stays out of links and history", async () => {
+        const system = (value: "dark" | "light") => page.emulateMediaFeatures([{ name: "prefers-color-scheme", value }]);
+        const table = base + "?other=keep#table";
+        const checkTheme = async (theme: "light" | "dark") => {
+            assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), theme);
+            const button = "header #sources + button#darkTheme";
+            assert.equal(await page.$eval(button, el => el.getAttribute("aria-pressed")), String(theme === "dark"));
+            const icon = theme === "dark" ? ".sun" : ".moon";
+            assert.ok(await page.$eval(button + " " + icon, el => el.getBoundingClientRect().width > 0));
+        };
+        await system("dark");
+        await open(table);
+        await checkTheme("dark");
+        await system("light");
+        await page.waitForSelector('#darkTheme[aria-pressed="false"]');
+        await checkTheme("light");
+        const historyInfo = () => page.evaluate(() => ({ length: history.length, state: history.state }));
+        const initialHistory = await historyInfo();
+        await page.focus("#darkTheme");
+        await page.keyboard.press("Space");
+        await checkTheme("dark");
+        assert.equal(page.url(), table);
+        assert.deepEqual(await historyInfo(), initialHistory);
+        await page.reload();
+        await ready();
+        await checkTheme("dark");
+
+        await open(base + "?theme=light");
+        await checkTheme("dark");
+        await page.click("#options summary");
+        await page.waitForFunction(() => location.search.includes("panel=view"));
+        assert.equal(param("theme"), null);
+        const menuUrl = page.url();
+        const menuHistory = await historyInfo();
+        await page.click("#darkTheme");
+        await checkTheme("light");
+        assert.ok(await page.$("#options[open]"));
+        assert.equal(page.url(), menuUrl);
+        assert.deepEqual(await historyInfo(), menuHistory);
+        await page.goBack();
+        await checkTheme("light");
+        await page.goForward();
+        await checkTheme("light");
+        await system("dark");
+        await open(base + "?theme=dark");
+        await checkTheme("light");
+
+        await page.evaluate(() => localStorage.setItem("ecma-compat-table.theme", "invalid"));
+        await open(table);
+        await checkTheme("dark");
+        await page.evaluate(() => {
+            Storage.prototype.setItem = () => { throw new DOMException("Full", "QuotaExceededError"); };
+        });
+        await page.click("#darkTheme");
+        await checkTheme("light");
+
+        await page.evaluateOnNewDocument(() => {
+            Object.defineProperty(window, "localStorage", {
+                get() { throw new DOMException("Blocked", "SecurityError"); },
+            });
+        });
+        await page.reload();
+        await ready();
+        for (const width of [320, 375, 390, 1280]) {
+            await page.setViewport({ width, height: 800 });
+            assert.ok(await page.$eval("header nav", nav => nav.scrollWidth <= nav.clientWidth), `Header fits at ${width}px`);
+        }
+        await checkTheme("dark");
+        await page.click("#darkTheme");
+        await checkTheme("light");
+        await page.reload();
+        await ready();
+        await checkTheme("dark");
+        await page.evaluateOnNewDocument(() => {
+            Object.defineProperty(window, "matchMedia", { value: undefined });
+        });
+        await page.reload();
+        await ready();
+        await checkTheme("light");
+        await page.click("#darkTheme");
+        await checkTheme("dark");
+    });
     assert.deepEqual(errors, []);
 });

@@ -120,6 +120,8 @@ npm run validate -- /path/to/data.json
 
 Use **View** to show mobile versions or hide features with no resolved MDN paths. A resolved path can still lack support data for an individual runtime. Use **Sources & methodology** for details on version summaries and support indicators.
 
+The table follows your system theme and falls back to light when the system preference is unavailable. Use the moon or sun button beside **Sources** to override it. The browser saves your choice in local storage when available. Shared links and browser history leave your theme unchanged.
+
 ## Limitations
 
 - Compatibility data depends on the latest CDN copy of `@mdn/browser-compat-data`.
