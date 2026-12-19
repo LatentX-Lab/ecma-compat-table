@@ -204,6 +204,29 @@ test("table actions round-trip through shared links and browser history", async 
         assert.deepEqual(states[4], ["8", "partial"]);
     });
 
+    await t.test("child matches expand even when the feature or edition also matches", async () => {
+        const toggle = '[data-toggle-feature="builtins.Set.union"] button';
+        const isOpen = () => page.$eval(toggle, button => button.getAttribute("aria-expanded") === "true");
+        await open(base);
+        await page.type("#filter", "Set");
+        assert.ok(await isOpen());
+        assert.equal(param("features"), null);
+        await page.click(toggle);
+        assert.equal(param("features"), "none");
+        await page.goBack();
+        assert.ok(await isOpen());
+        await page.goForward();
+        assert.equal(await isOpen(), false);
+
+        await open(base + "?q=s"); // Matches ES2025, New Set methods and Set.union.
+        assert.ok(await isOpen());
+        await page.reload();
+        await ready();
+        assert.ok(await isOpen());
+        await open(base + "?q=New+Set+methods");
+        assert.equal(await isOpen(), false);
+    });
+
     await t.test("short group names keep individual methods searchable", async () => {
         for (const query of ["Iterator.prototype.chunks()", "windows()"]) {
             await open(base + "?q=" + encodeURIComponent(query));

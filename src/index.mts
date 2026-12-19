@@ -115,8 +115,7 @@ function defaultFeatures() {
     const q = filter.value.trim().toLowerCase();
     if (!q) return new Set<string>();
     return new Set(resolvedEditions.flatMap(edition => edition.features
-        .filter(feature => feature.items.length > 1 && !feature.name.toLowerCase().includes(q)
-            && !edition.name.toLowerCase().includes(q) && matchesItem(feature, q))
+        .filter(feature => feature.items.length > 1 && matchesItem(feature, q))
         .map(feature => feature.id)));
 }
 
