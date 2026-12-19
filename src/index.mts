@@ -606,13 +606,16 @@ function updateStickyRows() {
         stickyRows.clear();
         return;
     }
-    const headerHeight = table.tHead!.getBoundingClientRect().height;
+    // Horizontal overflow makes the table region the sticky container, while the page scrolls vertically.
+    const offset = getComputedStyle(app).overflowX === "auto" ? Math.max(0, -app.getBoundingClientRect().top) : 0;
+    const header = table.tHead!;
+    const headerHeight = header.getBoundingClientRect().height;
     const body = Array.from(table.tBodies).find(section => section.getBoundingClientRect().bottom > headerHeight);
     const positions = new Map<HTMLTableRowElement, number>();
     if (body && body.rows.length > 1) {
         const group = body.rows[0];
         const groupHeight = group.getBoundingClientRect().height;
-        positions.set(group, Math.min(headerHeight, body.getBoundingClientRect().bottom - groupHeight));
+        positions.set(group, offset + Math.min(headerHeight, body.getBoundingClientRect().bottom - groupHeight));
 
         const featureTop = headerHeight + groupHeight;
         for (const feature of body.querySelectorAll<HTMLTableRowElement>(".sub-feature.expanded")) {
@@ -620,11 +623,12 @@ function updateStickyRows() {
             while (last.nextElementSibling?.classList.contains("compat-item")) last = last.nextElementSibling;
             const bottom = last.getBoundingClientRect().bottom;
             if (bottom <= featureTop) continue;
-            positions.set(feature, Math.min(featureTop, bottom - feature.getBoundingClientRect().height));
+            positions.set(feature, offset + Math.min(featureTop, bottom - feature.getBoundingClientRect().height));
             break;
         }
     }
 
+    header.style.top = `${offset}px`;
     for (const row of stickyRows.keys()) {
         if (!positions.has(row)) row.style.removeProperty("top");
     }

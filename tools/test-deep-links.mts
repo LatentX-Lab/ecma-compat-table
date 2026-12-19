@@ -392,8 +392,9 @@ test("table actions round-trip through shared links and browser history", async 
                 const feature = document.querySelector(selector)!;
                 const year = feature.closest("tbody")!.rows[0];
                 const rect = (element: Element) => element.getBoundingClientRect();
+                document.querySelector("#versions")!.scrollLeft = 120;
                 const scroll = async (y: number) => {
-                    window.scrollTo(120, y);
+                    window.scrollTo(0, y);
                     await new Promise(requestAnimationFrame);
                 };
                 const stageY = rect(stage).top - rect(header).height + 20;
@@ -424,6 +425,51 @@ test("table actions round-trip through shared links and browser history", async 
             assert.ok(Math.abs(await page.$eval(toggle, row => row.getBoundingClientRect().top) - featureTop) < 1);
         }
         await page.setViewport({ width: 800, height: 600 });
+    });
+
+    await t.test("phone swipes keep labels visible and Sources stays inside the viewport", async t => {
+        const original = page.viewport()!;
+        t.after(async () => { await page.setViewport(original); });
+        for (const width of [320, 375, 430]) {
+            await page.setViewport({ width, height: 812, isMobile: true, hasTouch: true });
+            await open(base + "?panel=sources");
+            const fits = () => page.$eval("dialog", dialog => {
+                const rect = dialog.getBoundingClientRect();
+                const close = dialog.querySelector("button")!.getBoundingClientRect();
+                const view = visualViewport!;
+                return rect.left >= 0 && rect.right <= view.width && rect.top >= 0 && rect.bottom <= view.height
+                    && close.right <= view.width && close.bottom <= view.height && dialog.scrollWidth <= dialog.clientWidth;
+            });
+            assert.ok(await fits(), `Shared Sources dialog fits at ${width}px`);
+            await page.tap("dialog button");
+            await page.waitForFunction(() => !location.search.includes("panel="));
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            await page.tap("#sources");
+            assert.ok(await fits(), `Tapped Sources dialog fits at ${width}px`);
+            await page.tap("dialog button");
+            await page.waitForFunction(() => !location.search.includes("panel="));
+        }
+
+        await page.touchscreen.touchStart(390, 620);
+        for (let x = 360; x >= 30; x -= 30) await page.touchscreen.touchMove(x, 620);
+        await page.touchscreen.touchEnd();
+        await page.waitForFunction(() => document.querySelector("#versions")!.scrollLeft > 0);
+        assert.equal(await page.evaluate(() => visualViewport!.pageLeft), 0);
+        const aligned = await page.$eval("#versions", region => {
+            region.scrollLeft = region.scrollWidth;
+            const { left, right } = region.getBoundingClientRect();
+            const labels = Array.from(region.querySelectorAll("th:first-child"));
+            const last = region.querySelector("thead th:last-child")!.getBoundingClientRect();
+            return labels.every(label => Math.abs(label.getBoundingClientRect().left - left) < 1)
+                && Math.abs(last.left - labels[0].getBoundingClientRect().right) < 1 && last.right <= right + 1;
+        });
+        assert.ok(aligned, "Node.js and the pinned labels fit together");
+        await page.focus("#versions");
+        await page.keyboard.press("ArrowLeft");
+        await page.waitForFunction(() => {
+            const region = document.querySelector("#versions")!;
+            return region.scrollLeft < region.scrollWidth - region.clientWidth;
+        });
     });
 
     await t.test("Vite saves exactly one preference per manual theme toggle", async t => {
