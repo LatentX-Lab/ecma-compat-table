@@ -52,12 +52,16 @@ test("table actions round-trip through shared links and browser history", async 
             // Simulate a mapped feature flagged by a future BCD release.
             Array: { fromAsync: { __compat: { support, status: experimental } } },
             SharedArrayBuffer: { __compat: { support } },
-            Atomics: { __compat: { support: {
-                edge: { version_added: false },
-                safari: { version_added: "15", notes: "<code>Atomics</code> requires COOP/COEP." },
-                safari_ios: { version_added: "15.1", notes: ["Requires COOP/COEP.", "See <a href='/'>details</a>."] },
-                nodejs: { version_added: "8", partial_implementation: true, notes: "Extra detail." },
-            } } },
+            Atomics: {
+                __compat: { support: {
+                    edge: { version_added: false },
+                    safari: { version_added: "15", notes: "<code>Atomics</code> requires COOP/COEP." },
+                    safari_ios: { version_added: "15.1", notes: ["Requires COOP/COEP.", "See <a href='/'>details</a>."] },
+                    nodejs: { version_added: "8", partial_implementation: true, notes: "Extra detail." },
+                } },
+                add: { __compat: { support } },
+                Atomic_operations_on_non_shared_buffers: { __compat: { support } },
+            },
             Iterator: {
                 chunks: { __compat: { support, status: experimental } },
                 windows: { __compat: { support } },
@@ -302,6 +306,12 @@ test("table actions round-trip through shared links and browser history", async 
         assert.equal(param("q"), null);
         await page.keyboard.press("/");
         assert.equal(param("q"), "/");
+    });
+
+    await t.test("ES2017 keeps Atomics methods but excludes ES2021 non-shared buffer operations", async () => {
+        await open(base + "?expanded=2017&features=builtins.SharedArrayBuffer");
+        assert.ok(await page.$('[title="javascript.builtins.Atomics.add"]'));
+        assert.equal(await page.$('[title="javascript.builtins.Atomics.Atomic_operations_on_non_shared_buffers"]'), null);
     });
 
     await t.test("Atomics shows versions and partial support without MDN notes", async () => {

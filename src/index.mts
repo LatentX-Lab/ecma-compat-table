@@ -327,6 +327,8 @@ function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boo
         for (const [key, child] of Object.entries(node)) {
             const detail = (child as BcdNode | null)?.__compat;
             if (!detail || (!includeExperimental && detail.status?.experimental)) continue;
+            // BCD dates non-shared buffer operations to ES2021, after ES2017 shared memory.
+            if (path === "javascript.builtins.Atomics" && key === "Atomic_operations_on_non_shared_buffers") continue;
             if (path === importAttributesPath && key.startsWith("type_") && detail.status?.standard_track) {
                 moduleTypes.push(detail);
             }
