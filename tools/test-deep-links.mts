@@ -69,19 +69,25 @@ test("table actions round-trip through shared links and browser history", async 
                 } } },
             },
         },
-        operators: { import: {
-            __compat: { support, mdn_url: dynamicImport },
-            defer: { __compat: { support, status: experimental, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
-            worker_support: { __compat: { support, description: "Available in workers" } },
-        } },
+        operators: {
+            import: {
+                __compat: { support, mdn_url: dynamicImport },
+                defer: { __compat: { support, status: experimental, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
+                worker_support: { __compat: { support, description: "Available in workers" } },
+            },
+            logical_and_assignment: { __compat: { support, description: "<code>x &amp;&amp;= y</code>" } },
+            logical_or_assignment: { __compat: { support, description: '<code>x ||= "&lt;fallback&gt;"</code>' } },
+        },
     } };
     const requests: URL[] = [];
+    let bcdStatus: number | Promise<number> = 200;
     await page.setRequestInterception(true);
     page.on("request", async request => {
         const url = new URL(request.url());
         if (request.resourceType() === "fetch") requests.push(url);
         if (url.hostname === "unpkg.com") {
             return request.respond({
+                status: await bcdStatus,
                 contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(bcd),
             });
         }
@@ -203,6 +209,71 @@ test("table actions round-trip through shared links and browser history", async 
     await page.reload();
     await ready();
     assert.equal(await page.$eval("input#filter", input => input.value), "a+b & Ω");
+
+    await t.test("bulk expansion waits for data on initial load, reload and retry", async () => {
+        for (const initialLoad of [true, false]) {
+            const response = Promise.withResolvers<number>();
+            bcdStatus = response.promise;
+            try {
+                if (initialLoad) await page.goto(base);
+                else await page.click("#reload");
+                await page.waitForSelector("#reload:disabled");
+                assert.ok(await page.$("#expandAll:disabled"));
+                assert.ok(await page.$("#collapseAll:disabled"));
+                await page.click("#expandAll");
+                assert.equal(page.url(), base);
+            } finally {
+                response.resolve(initialLoad ? 200 : 503);
+                bcdStatus = 200;
+            }
+            await ready();
+        }
+        assert.ok(await page.$(".error"));
+        assert.ok(await page.$("#expandAll:disabled"));
+        assert.ok(await page.$("#collapseAll:disabled"));
+        await page.click("#reload");
+        await ready();
+        await page.click("#expandAll");
+        assert.equal(param("features"), "all");
+        assert.ok(await page.$(".compat-item"));
+        await page.click("#collapseAll");
+        assert.equal(param("expanded"), "none");
+    });
+
+    await t.test("search highlights literal operators without changing label text", async () => {
+        for (const query of ["&", "&&=", "<fallback>", '"']) {
+            await open(base + "?q=" + encodeURIComponent(query));
+            assert.deepEqual(await page.$$eval(".compat-item .name", cells => cells.map(el => el.textContent)),
+                ["x &&= y", 'x ||= "<fallback>"']);
+            assert.deepEqual(await page.$$eval(".compat-item mark", marks => marks.map(el => el.textContent)),
+                query.length === 1 ? [query, query] : [query]);
+        }
+    });
+
+    await t.test("Back leaves shortcut search and restores the table scroll position", async () => {
+        const url = base + "?expanded=all&features=all";
+        await open(url);
+        const top = await page.evaluate(() => {
+            scrollTo(0, document.body.scrollHeight);
+            return scrollY;
+        });
+        assert.ok(top > 0);
+        await page.keyboard.press("/");
+        assert.ok(await page.$("#filter:focus"));
+        assert.ok(await page.evaluate(() => scrollY) < top);
+        await page.goBack();
+        assert.equal(page.url(), url);
+        assert.equal(await page.$("#filter:focus"), null);
+        await page.waitForFunction(y => scrollY === y, {}, top);
+        await page.goForward();
+        assert.ok(await page.$("#filter:focus"));
+        await page.goBack();
+        await page.keyboard.press("/");
+        assert.equal(param("focus"), "search");
+        assert.equal(param("q"), null);
+        await page.keyboard.press("/");
+        assert.equal(param("q"), "/");
+    });
 
     await t.test("Atomics shows versions and partial support without MDN notes", async () => {
         await open(base + "?expanded=2017&features=builtins.SharedArrayBuffer");

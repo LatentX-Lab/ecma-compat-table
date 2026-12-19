@@ -104,6 +104,7 @@ function restoreView() {
     if (panel === "sources" && !methodology.open) methodology.showModal();
     if (panel !== "sources" && methodology.open) methodology.close();
     if (!panel && params.get("focus") === "search") filter.focus();
+    else filter.blur();
     render();
 }
 
@@ -191,8 +192,9 @@ document.addEventListener("keydown", event => {
     if (event.key === "/" && event.target !== filter && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         options.open = false;
-        filter.focus();
+        // Save the table's scroll position in the previous entry before focus scrolls to search.
         saveView("focus");
+        filter.focus();
     }
 });
 reload.addEventListener("click", () => load(true));
@@ -240,6 +242,8 @@ load(false);
 async function load(force: boolean) {
     const cache = force ? "reload" : "default";
     reload.disabled = true;
+    expandAll.disabled = true;
+    collapseAll.disabled = true;
     status.textContent = force ? "Reloading compatibility data…" : "Loading compatibility data…";
     app.replaceChildren();
     resolvedEditions = [];
@@ -263,6 +267,8 @@ async function load(force: boolean) {
         restoreFeatures(new URLSearchParams(location.search));
         if (bcd.__meta?.version) bcdVersion.textContent = `v${bcd.__meta.version}`;
         render();
+        expandAll.disabled = false;
+        collapseAll.disabled = false;
     } catch {
         status.textContent = "MDN data unavailable";
         app.innerHTML = '<p class="empty error">Could not load compatibility data. Check your connection and use Reload data to retry.</p>';
@@ -671,17 +677,14 @@ function renderSupportCell(support: Summary) {
     </td>`;
 }
 
-function highlightMatches(value: string, query: string) {
-    const text = String(value);
-    const normalizedQuery = String(query ?? "").trim();
-    if (!normalizedQuery) return escapeHtml(text);
-
-    const escapedText = escapeHtml(text);
-    const terms = [...new Set(normalizedQuery.split(/\s+/).map(term => term.trim()).filter(Boolean))];
-    if (!terms.length) return escapedText;
-
+function highlightMatches(text: string, query: string) {
+    if (!query) return escapeHtml(text);
+    const terms = [...new Set(query.split(/\s+/))];
     const pattern = terms.map(escapeRegExp).sort((a, b) => b.length - a.length).join("|");
-    return escapedText.replace(new RegExp(`(${pattern})`, "gi"), "<mark class=\"highlight\">$1</mark>");
+    // The captured matches occupy odd indices. Escape each piece after splitting the original text.
+    return text.split(new RegExp(`(${pattern})`, "i"))
+        .map((part, i) => i % 2 ? `<mark class="highlight">${escapeHtml(part)}</mark>` : escapeHtml(part))
+        .join("");
 }
 
 function escapeRegExp(value: string) {
