@@ -65,7 +65,7 @@ Run **Publish GitHub Pages** from `main` once to publish the site and discover e
 
 After validation succeeds, same-repository pull requests targeting `main` get a link in a
 PR comment. For example, `ui/new-table` publishes at
-`https://soul-master.github.io/ecma-compat-table/preview/ui/new-table/`.
+`https://latentx-lab.github.io/ecma-compat-table/preview/ui/new-table/`.
 Each deployment rebuilds production from `main` and previews from clean merges with
 the current `main`. Closing or merging a PR removes its preview on the next deployment.
 A pending or failed validation can temporarily remove a preview during another deployment.
