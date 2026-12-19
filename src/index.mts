@@ -2,6 +2,10 @@ import editions from '../data/edition-mapping.json' with { type: "json" };
 import stage3 from '../data/stage-3.json' with { type: "json" };
 
 const stage3Group = { id: "stage3", name: "Stage 3", features: stage3 };
+const stage3SourceDate = "2026-12-02";
+const stage3DateLabel = new Date(stage3SourceDate).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+});
 const groups = [stage3Group, ...editions.map(edition => ({ ...edition, id: String(edition.year) }))];
 const groupIds = groups.map(group => group.id);
 const latestEditionId = String(editions[0].year);
@@ -670,15 +674,17 @@ function renderEditionBlock(edition: ResolvedEdition) {
 }
 
 function renderParentRow(edition: ResolvedEdition, support: Record<string, Summary>, isExpanded: boolean) {
-    const badge = edition.name === stage3Group.name ? "Proposals"
+    const isStage3 = edition.id === stage3Group.id;
+    const badge = isStage3 ? "Proposals"
         : edition.name.endsWith(" (Candidate)") ? "Candidate" : "";
     const name = edition.name.replace(/ \(Candidate\)$/, "");
     return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.id)}">
     <th scope="row">
         <div class="tree-cell">
             ${renderToggle(edition.name, isExpanded)}
-            ${escapeHtml(name)}
+            ${isStage3 ? renderName(name, "https://github.com/tc39/proposals#stage-3", "TC39 Stage 3 proposals") : escapeHtml(name)}
             ${badge ? `<span class="candidate">${badge}</span>` : ""}
+            ${isStage3 ? `<span class="meta">Source updated <time datetime="${stage3SourceDate}">${stage3DateLabel}</time></span>` : ""}
             <span class="count">${edition.features.length} feature${edition.features.length === 1 ? "" : "s"}</span>
         </div>
     </th>

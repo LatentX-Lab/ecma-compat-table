@@ -44,6 +44,8 @@ The preview workflow installs Chrome separately and runs `npm run capture-previe
 
 When refreshing the edition mapping, record the date from the [ECMA-262 draft heading](https://tc39.es/ecma262/multipage/) in both the text and `datetime` of `#specDate` in `index.html`. Point `#spec` to the corresponding commit in [tc39/ecma262](https://github.com/tc39/ecma262). Keep the snapshot unchanged for MDN data refreshes and Stage 3 edits.
 
+Review the diff between the previous and new snapshot commits. After checking the [active Stage 3 proposals](https://github.com/tc39/proposals#stage-3) against MDN data, set `stage3SourceDate` in `src/index.mts` to the UTC committer date (`YYYY-MM-DD`) of the [latest change to TC39’s README.md](https://api.github.com/repos/tc39/proposals/commits?path=README.md&per_page=1). The Stage 3 header links to that file and shows its update date even when the change affected another section.
+
 Check the mapping against the latest MDN data.
 
 ```sh

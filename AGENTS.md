@@ -37,19 +37,33 @@ For Stage 3 and yearly editions, link a feature group name only when the MDN pag
 
 When adding or changing a feature with multiple BCD paths, review the destination before including its overview path in `featureOverviews` in `src/index.mts`. A single mapped path can keep its own MDN page when it expands to show nested details.
 
+## Refreshing the spec snapshot
+
+1. Before editing `index.html`, read the previous commit SHA from `#spec` and the draft date from `#specDate`.
+2. Read the date in the [ECMA-262 draft heading](https://tc39.es/ecma262/multipage/) and verify the corresponding full commit SHA in [tc39/ecma262](https://github.com/tc39/ecma262). If the date or matching revision is uncertain, keep the existing snapshot and report the uncertainty.
+3. Review the [GitHub comparison](https://github.com/tc39/ecma262/compare) from the previous SHA to the verified SHA. Inspect the changed sections of `spec.html` and distinguish normative changes from editorial and tooling changes. There is no need to parse the entire spec. Use the edition sources below to decide which changes qualify for table rows.
+4. Check the edition mapping using the rules below. Even if no rows change, update `#spec` to `https://github.com/tc39/ecma262/tree/<full SHA>` and both the visible text and `datetime` of `#specDate` to the **draft date** (e.g. `Dec 17, 2026` and `2026-12-17`). Never substitute the review date.
+
 ## Updating Stage 3 proposals
 
 Use [TC39’s active Stage 3 list](https://github.com/tc39/proposals#stage-3) for proposal status and MDN Browser Compat Data for compatibility. Keep `data/stage-3.json` separate from yearly editions and use the feature fields defined below.
 
 Include a proposal only when it has at least one verified, proposal-specific BCD path under `javascript`. Omit proposals without such paths. Never use an empty `paths` array or infer support from a broader API. Verify every path resolves to a `__compat` record with `npm run validate`.
 
+1. Compare the entire active Stage 3 section with the existing file. Check previously omitted proposals for new BCD records and remove proposals that have left Stage 3.
+2. Cross-check departures against TC39’s finished list. Move a finished proposal to its assigned edition only when both the year and specific BCD paths are verified. Flag missing years or paths for review and avoid duplicate entries across files.
+3. Read the [latest commit affecting README.md](https://api.github.com/repos/tc39/proposals/commits?path=README.md&per_page=1) on the default branch of `tc39/proposals`. Set `stage3SourceDate` in `src/index.mts` to the UTC date from `commit.committer.date` (`YYYY-MM-DD`). This date tracks the entire file, including edits outside Stage 3. Never substitute the review date or a commit to another file. If verification fails, preserve the previous date and report the uncertainty.
+4. Link the Stage 3 header to [TC39’s Stage 3 section](https://github.com/tc39/proposals#stage-3) with `renderName` so it shares the table’s external-link icon and styling. Keep the source date visible, preserve the `stage3` group ID and search label, and verify that following the link leaves the row expansion and table URL unchanged.
+
+Run both workflows for a combined refresh. A Stage 3 review alone leaves the spec snapshot unchanged. A spec refresh alone leaves the Stage 3 source date unchanged. **Reload data** refreshes MDN data only and must preserve both dates.
+
 ## Updating the edition mapping
 
-Apply these rules when updating `data/edition-mapping.json`. Keep the change focused on this file unless the user requests other changes.
+Apply these rules to `data/edition-mapping.json`. Keep mapping edits focused on verified changes. Leave either JSON file untouched when its entries are already current.
 
 ## Sources
 
-Use only these two sources for feature, edition, and compatibility decisions.
+Use only these two sources for yearly feature, edition, and compatibility decisions.
 
 1. [TC39 finished proposals](https://github.com/tc39/proposals/blob/HEAD/finished-proposals.md) lists finished proposals and their expected publication years.
 2. [MDN Browser Compat Data](https://unpkg.com/@mdn/browser-compat-data/data.json) provides the current `@mdn/browser-compat-data` paths and compatibility records used by the app.
@@ -83,13 +97,14 @@ Sort editions by descending `year`. Keep feature names readable and stable. Writ
 ## Validation
 
 - Run `npm run validate` with Node.js 24 to check the mapping against live MDN data.
-- Parse the complete file and check field names, types, edition order, and candidate labels.
+- Parse both complete JSON files and check field names, types, edition order, and candidate labels.
 - Resolve every path against the downloaded `data.json` and verify that the resulting object has `__compat`. Check every path even if another path for the same feature resolves.
-- Run the app locally. Expand all editions and toggle **Hide unresolved BCD paths** to check for missing rows. A valid path can still lack support data for a particular runtime.
+- Run the app locally. Expand Stage 3 and all editions and toggle **Hide unresolved BCD paths** to check for missing rows. A valid path can still lack support data for a particular runtime.
+- Verify the snapshot link and both displayed dates, including after **Reload data**. Run the type check, build and deep-link tests described above.
 - Review the diff for unrelated changes and formatting churn.
 
 ## Output
 
 When returning the mapping in chat, return only the complete updated JSON file content. Omit Markdown fences, explanations, diffs, and review notes.
 
-When the user requests a repository edit, write the complete JSON to `data/edition-mapping.json`. Put manual review items and validation results in the pull request description or a separate review report when requested. Never add review fields to the JSON.
+For repository edits, keep yearly features in `data/edition-mapping.json` and active proposals in `data/stage-3.json`. Summarize the snapshot diff, changes, omissions and validation results in the response or pull request description. Never add review fields to the JSON.

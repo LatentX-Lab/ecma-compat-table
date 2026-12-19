@@ -131,6 +131,14 @@ test("table actions round-trip through shared links and browser history", async 
         month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
     }));
     assert.match(await page.$eval("a#spec", link => link.href), /^https:\/\/github\.com\/tc39\/ecma262\/tree\/[a-f0-9]{40}$/);
+    const stage3Date = () => page.$eval('[data-toggle-group="stage3"] time', time => time.dateTime);
+    const sourceDate = await stage3Date();
+    assert.match(sourceDate, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(await page.$eval('[data-toggle-group="stage3"] .meta', label => label.textContent),
+        "Source updated " + new Date(sourceDate).toLocaleDateString("en-US", {
+            month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+        }));
+    assert.equal(await page.$('.parent-row:not([data-toggle-group="stage3"]) time'), null);
     const initial = await expanded();
     assert.equal(initial.length, 1);
     await page.click("#collapseAll");
@@ -143,6 +151,7 @@ test("table actions round-trip through shared links and browser history", async 
     await page.reload();
     await ready();
     assert.equal(await specDate(), snapshot);
+    assert.equal(await stage3Date(), sourceDate);
     assert.deepEqual(await expanded(), ["stage3", "2025"]);
     assert.equal(await page.$eval(".sub-feature td", cell => cell.textContent.trim()), "10 / 20");
 
@@ -326,6 +335,24 @@ test("table actions round-trip through shared links and browser history", async 
         assert.ok(await isOpen());
         await open(base + "?q=New+Set+methods");
         assert.equal(await isOpen(), false);
+    });
+
+    await t.test("the Stage 3 source link leaves the table intact and its date survives refresh", async () => {
+        await open(base + "?q=Stage+3");
+        const url = page.url();
+        const link = '[data-toggle-group="stage3"] a.feature-link';
+        assert.deepEqual(await page.$eval(link, anchor => {
+            // Exercise the row click handler without opening an external page.
+            anchor.addEventListener("click", event => event.preventDefault(), { once: true });
+            return [anchor.textContent, anchor.getAttribute("href"), anchor.getAttribute("target")];
+        }), ["Stage 3", "https://github.com/tc39/proposals#stage-3", "_blank"]);
+        await page.click(link);
+        assert.equal(page.url(), url);
+        assert.deepEqual(await expanded(), ["stage3"]);
+        await page.click("#reload");
+        await ready();
+        assert.equal(await stage3Date(), sourceDate);
+        assert.equal(await specDate(), snapshot);
     });
 
     await t.test("published editions exclude experimental features and details, even with unresolved paths shown", async () => {

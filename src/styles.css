@@ -205,6 +205,9 @@ thead img { margin-right: 8px; vertical-align: middle; position: relative; top: 
 .parent-row.expanded th { box-shadow: inset 3px 0 var(--accent); }
 tbody tr:hover > * { background: var(--soft); }
 .tree-cell { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+[data-toggle-group="stage3"] .tree-cell { row-gap: 0; }
+.tree-cell .meta { order: 1; flex-basis: 100%; margin-left: 31px; }
+.tree-cell time { white-space: nowrap; }
 .twisty { width: 26px; height: 28px; color: var(--muted); margin-left: -5px; }
 .twisty svg { stroke-width: 2.3; }
 .twisty[aria-expanded=true] { color: var(--accent); }
@@ -267,6 +270,7 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   .sub-feature .twisty { left: 13px; }
   .compat-item th:first-child { padding-left: 50px; }
   .tree-cell { gap: 4px; }
+  .tree-cell .meta { margin-left: 25px; }
   .count { display: none; }
 }
 @media (max-width: 610px) {
@@ -284,6 +288,7 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   input[type=search] { font-size: 1rem; }
   .sub-feature th { font-size: .84rem; }
   .candidate { margin-left: 24px; }
+  [data-toggle-group="stage3"] .candidate { margin-left: 0; }
   .menu { right: -40px; }
   /* Fit whole runtime columns beside the pinned labels, including at the last snap point. */
   #versions {
@@ -304,11 +309,14 @@ dialog p { color: var(--secondary); font-size: .94rem; }
   #versions { --visible-columns: 1; }
 }
 @media (max-width: 375px) {
+  [data-toggle-group="stage3"] .candidate { padding-inline: 4px; font-size: .69rem; }
   nav { gap: 6px; }
   #sources svg { display: none; }
   .github { padding-left: 10px; }
 }
 @media (max-width: 355px) {
+  [data-toggle-group="stage3"] th:first-child { padding-right: 4px; }
+  .tree-cell .feature-link { font-size: .9rem; }
   .legend { display: grid; grid-template-columns: 1fr 1fr; }
   summary svg { display: none; }
   .brand { font-size: 1.1rem; }
