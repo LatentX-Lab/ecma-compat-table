@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 const mapping = new URL("../data/edition-mapping.json", import.meta.url);
 const stage3 = new URL("../data/stage-3.json", import.meta.url);
+const overrides = new URL("../data/support-overrides.json", import.meta.url);
 const bcdUrl = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 
 type JsonObject = Record<string, unknown>;
@@ -107,20 +108,45 @@ export function validateMapping(source: string, stageSource?: string) {
     return { errors, paths };
 }
 
+function getCompat(bcd: unknown, path: string) {
+    let node = bcd;
+    for (const key of path.split(".")) {
+        if (!isObject(node) || !Object.hasOwn(node, key)) return;
+        node = node[key];
+    }
+    if (isObject(node) && isObject(node.__compat)) return node.__compat;
+}
+
 export function validatePaths(paths: ReadonlyMap<string, string>, bcd: unknown) {
     if (!isObject(bcd) || !isObject(bcd.javascript)) throw new Error("Missing javascript namespace in BCD");
     const errors: string[] = [];
     for (const [path, location] of paths) {
-        let node: unknown = bcd;
-        for (const key of path.split(".")) {
-            if (!isObject(node) || !Object.hasOwn(node, key)) {
-                node = undefined;
-                break;
-            }
-            node = node[key];
-        }
-        if (!isObject(node) || !isObject(node.__compat)) {
+        if (!getCompat(bcd, path)) {
             errors.push(`${location} has no BCD __compat record at ${path}`);
+        }
+    }
+    return errors;
+}
+
+export function validateOverrides(entries: unknown, bcd: unknown) {
+    if (!Array.isArray(entries)) return ["support-overrides.json must be an array"];
+    const errors: string[] = [];
+    const seen = new Set<string>();
+    for (const [i, entry] of entries.entries()) {
+        const at = `support-overrides.json[${i}]`;
+        if (!isObject(entry) || !isText(entry.path) || !entry.path.startsWith("javascript.")
+            || !isText(entry.runtime) || !isText(entry.version) || !/^\d+(\.\d+)*$/.test(entry.version)
+            || !isText(entry.reason) || Object.keys(entry).length !== 4) {
+            errors.push(`${at} must contain only a JavaScript path, runtime, numeric version string and reason`);
+            continue;
+        }
+        const { path, runtime } = entry;
+        const target = `${path} (${runtime})`;
+        if (seen.has(target)) errors.push(`${at} duplicates ${target}`);
+        seen.add(target);
+        const support = getCompat(bcd, path)?.support;
+        if (!isObject(support) || !Object.hasOwn(support, runtime)) {
+            errors.push(`${at} has no BCD support record for ${target}`);
         }
     }
     return errors;
@@ -138,8 +164,9 @@ async function main() {
     if (errors.length) return reportErrors(errors);
 
     const bcd = await loadBcd(process.argv[2]);
-    const pathErrors = validatePaths(paths, bcd);
-    if (pathErrors.length) return reportErrors(pathErrors);
+    const entries: unknown = JSON.parse(await readFile(overrides, "utf8"));
+    errors.push(...validatePaths(paths, bcd), ...validateOverrides(entries, bcd));
+    if (errors.length) return reportErrors(errors);
 
     const version = isObject(bcd) && isObject(bcd.__meta) ? bcd.__meta.version : undefined;
     console.log(`Validated ${paths.size} paths against BCD${isText(version) ? " " + version : ""}`);

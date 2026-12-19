@@ -30,15 +30,22 @@ The preview workflow installs Chrome separately and runs `npm run capture-previe
 - `src/index.mts` - the browser-side TypeScript that loads compatibility data and renders the table.
 - `data/stage-3.json` - active TC39 Stage 3 proposals. Omit proposals without a verified, proposal-specific BCD path. Move finished proposals to their assigned edition when updating the mapping.
 - `data/edition-mapping.json` - the ECMAScript editions, feature groups, descriptions, and MDN Browser Compat Data paths used by the table.
+- `data/support-overrides.json` - verified corrections to individual runtime support records.
 - `AGENTS.md` - instructions for updating `data/edition-mapping.json` with an LLM using TC39 and MDN Browser Compat Data sources.
 
 ## How It Works
 
-1. The browser loads `data/edition-mapping.json` and `data/stage-3.json`.
-2. The app downloads the latest MDN Browser Compat Data from Unpkg.
+1. The browser loads the edition mapping, Stage 3 proposals, and support overrides.
+2. The app downloads the latest MDN Browser Compat Data from Unpkg and applies the overrides.
 3. Each configured feature path is resolved inside the MDN data.
 4. Support versions are summarized for each runtime column.
 5. The table renders editions as expandable parent rows with feature rows underneath.
+
+## Add a support override
+
+Append one object to [data/support-overrides.json](data/support-overrides.json) per BCD path and runtime. Use the full `javascript.` path, the BCD runtime ID (such as `nodejs` or `safari_ios`), a verified numeric version string, and a reason describing the evidence. Run `npm run validate` to check the entries against BCD.
+
+Overrides apply only to a single support record with `version_added: false`. Missing records, unknown values, version numbers, and arrays of support records stay unchanged. Remove an override once MDN supplies the corrected version.
 
 ## Validate the edition mapping
 

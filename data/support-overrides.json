@@ -1,0 +1,8 @@
+[
+    {
+        "path": "javascript.builtins.Function.toString.toString_revision",
+        "runtime": "nodejs",
+        "version": "12.0.0",
+        "reason": "Node.js 12.0.0 and 12.22.12 preserve the exact function declaration, including comments and whitespace."
+    }
+]

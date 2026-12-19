@@ -41,8 +41,11 @@ test("table actions round-trip through shared links and browser history", async 
         firefox: { version_added: "138" }, firefox_android: { version_added: "138" },
         nodejs: { version_added: false },
     };
+    const revisionNode: { version_added: boolean | string } = { version_added: false };
+    const revisionSupport = { edge: { version_added: false }, nodejs: revisionNode };
     const bcd = { javascript: {
         builtins: {
+            Function: { toString: { toString_revision: { __compat: { support: revisionSupport } } } },
             BigInt: {
                 __compat: { support },
                 abs: { __compat: { support, status: experimental } },
@@ -322,6 +325,20 @@ test("table actions round-trip through shared links and browser history", async 
         const states = await versions(row);
         assert.deepEqual(states[1], ["No", "unsupported"]);
         assert.deepEqual(states[4], ["8", "partial"]);
+    });
+
+    await t.test("ES2019 uses Node 12 for the toString revision until BCD supplies a version", async () => {
+        await open(base + "?q=Function.prototype.toString+revision");
+        const feature = await versions(".sub-feature");
+        assert.deepEqual(feature[1], ["No", "unsupported"]);
+        assert.deepEqual(feature[4], ["12.0.0", "supported"]);
+        assert.deepEqual((await versions('[data-toggle-group="2019"]'))[4], ["12.0.0", "supported"]);
+
+        revisionNode.version_added = "11.0.0";
+        await page.click("#reload");
+        await ready();
+        assert.deepEqual((await versions(".sub-feature"))[4], ["11.0.0", "supported"]);
+        revisionNode.version_added = false;
     });
 
     await t.test("child matches expand even when the feature or edition also matches", async () => {

@@ -1,5 +1,6 @@
 import editions from '../data/edition-mapping.json' with { type: "json" };
 import stage3 from '../data/stage-3.json' with { type: "json" };
+import supportOverrides from '../data/support-overrides.json' with { type: "json" };
 
 const stage3Group = { id: "stage3", name: "Stage 3", features: stage3 };
 const stage3SourceDate = "2026-12-02";
@@ -271,6 +272,15 @@ async function load(force: boolean) {
 
         const bcd: BcdData = await res.json();
         if (!bcd.javascript) throw new Error("Missing JavaScript compatibility data");
+
+        // Only correct explicit negatives. Keep BCD versions and support histories intact.
+        for (const { path, runtime, version } of supportOverrides) {
+            const entry = getNode(bcd, path)?.__compat?.support?.[runtime];
+            if (!Array.isArray(entry) && entry?.version_added === false) {
+                entry.version_added = version;
+            }
+        }
+
         resolvedEditions = groups.map(edition => {
             const includeExperimental = edition === stage3Group || edition.name.endsWith(" (Candidate)");
             const features = edition.features
