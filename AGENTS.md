@@ -1,3 +1,8 @@
+Before starting any task, fetch, read, and follow the [shared AGENTS.md](https://raw.githubusercontent.com/Soul-Master/agents-config/main/AGENTS.md).
+
+- If the shared file cannot be loaded, inform the user.
+- Repository-specific instructions take precedence when they conflict with the shared guidelines.
+
 # ECMAScript compatibility table
 
 ## Repository-wide coding rule
