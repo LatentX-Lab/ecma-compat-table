@@ -79,17 +79,18 @@ Important: this repo does not automatically generate a `tsconfig.json` for you. 
 Use Node.js 24 LTS (24.2 or newer within 24.x). From the repository root, run
 
 ```sh
-npm ci --ignore-scripts
-npm run build
-npx http-server _site -p 8000
+npm start
 ```
 
-Open [localhost:8000](http://localhost:8000). Rebuild after editing sources. The browser fetches compatibility data from Unpkg.
+`npm start` installs dependencies with lifecycle scripts disabled and starts Vite. Open the local URL printed by Vite. Changes to source files appear in the browser without a manual build. The browser fetches compatibility data from Unpkg.
+
+If dependencies are already installed, use `npm run dev` to skip the install step.
 
 ## Development tools
 
 `npm run typecheck` checks Node tools and browser code separately with strict TypeScript and an ES2025 target.
-Edit `src/index.mts` and run `npm run build`. TypeScript emits ES2025 modules into `_site/src/`. All build output stays in the ignored `_site/` directory. The project’s `.npmrc` enforces the Node.js version range in `package.json` during installation.
+
+To preview the static site, run `npm run build` and then `npx http-server _site -p 8000`. TypeScript emits ES2025 modules into `_site/src/`. All build output stays in the ignored `_site/` directory. The project’s `.npmrc` enforces the Node.js version range in `package.json` during installation.
 
 The preview workflow installs Chrome separately and runs `npm run capture-preview` to generate the README screenshot.
 

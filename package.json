@@ -5,6 +5,8 @@
         "node": "^24.2.0"
     },
     "scripts": {
+        "start": "npm install --ignore-scripts && npm run dev",
+        "dev": "vite",
         "build": "tsc -p tsconfig.json && node tools/build.mts",
         "typecheck": "tsc --project tsconfig.json && tsc --project tsconfig.browser.json --noEmit",
         "validate": "node tools/validate-mapping.mts",
@@ -13,6 +15,7 @@
     "devDependencies": {
         "@types/node": "^24.19.5",
         "puppeteer": "^26.1.0",
-        "typescript": "~7.0.2"
+        "typescript": "~7.0.2",
+        "vite": "^8.4.4"
     }
 }
