@@ -17,7 +17,7 @@ const featureOverviews = new Set([
 
 type Edition = typeof editions[number];
 type Feature = Edition["features"][number];
-type ResolvedEdition = { id: string; name: string; features: ReturnType<typeof resolveFeature>[] };
+type ResolvedEdition = { id: string; name: string; features: ResolvedFeature[] };
 
 interface SupportEntry {
     version_added: string | boolean | null;
@@ -32,6 +32,7 @@ type Support = SupportEntry | SupportEntry[];
 interface Compatibility {
     mdn_url?: string;
     description?: string;
+    status?: { experimental?: boolean };
     support: Record<string, Support | undefined>;
 }
 
@@ -251,11 +252,13 @@ async function load(force: boolean) {
 
         const bcd: BcdData = await res.json();
         if (!bcd.javascript) throw new Error("Missing JavaScript compatibility data");
-        resolvedEditions = groups
-            .map(edition => ({
-                ...edition,
-                features: edition.features.map(feature => resolveFeature(feature, bcd)),
-            }));
+        resolvedEditions = groups.map(edition => {
+            const includeExperimental = edition === stage3Group || edition.name.endsWith(" (Candidate)");
+            const features = edition.features
+                .map(feature => resolveFeature(feature, bcd, includeExperimental))
+                .filter(feature => feature !== null);
+            return { ...edition, features };
+        });
 
         restoreFeatures(new URLSearchParams(location.search));
         if (bcd.__meta?.version) bcdVersion.textContent = `v${bcd.__meta.version}`;
@@ -279,14 +282,19 @@ function itemName(path: string, compat: Compatibility) {
     return template.content.textContent || fallback;
 }
 
-function resolveFeature(feature: Feature, bcd: BcdData) {
+function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boolean) {
     const compats: Compatibility[] = [];
     const items = new Map<string, { compat: Compatibility; url?: string }>();
+    let excludedExperimental = false;
     let mdnUrl: string | undefined;
     for (const path of feature.paths) {
         const node = getNode(bcd, path);
         if (!node?.__compat) continue;
         const compat = node.__compat;
+        if (!includeExperimental && compat.status?.experimental) {
+            excludedExperimental = true;
+            continue;
+        }
         compats.push(compat);
         if (feature.paths.length === 1 || featureOverviews.has(path)) mdnUrl = compat.mdn_url;
         items.set(path, { compat, url: compat.mdn_url ?? items.get(path)?.url });
@@ -296,10 +304,13 @@ function resolveFeature(feature: Feature, bcd: BcdData) {
         if (feature.paths.some(parent => path.startsWith(parent + "."))) continue;
         for (const [key, child] of Object.entries(node)) {
             const detail = (child as BcdNode | null)?.__compat;
-            if (!detail) continue;
+            if (!detail || (!includeExperimental && detail.status?.experimental)) continue;
             items.set(path + "." + key, { compat: detail, url: detail.mdn_url ?? compat.mdn_url });
         }
     }
+
+    // Showing unresolved paths must not bring back an experimental feature.
+    if (excludedExperimental && !compats.length) return null;
 
     const details = Array.from(items, ([path, { compat, url }]) => ({
         path, url, name: itemName(path, compat),
@@ -523,7 +534,7 @@ function labelForBrowser(browserId: string) {
     }
 }
 
-type ResolvedFeature = ReturnType<typeof resolveFeature>;
+type ResolvedFeature = NonNullable<ReturnType<typeof resolveFeature>>;
 
 function matchesItem(feature: ResolvedFeature, q: string) {
     // BCD labels can abbreviate Iterator.prototype.chunks() to Iterator.chunks.

@@ -33,8 +33,17 @@ test("table actions round-trip through shared links and browser history", async 
     const mdn = reference + "/Global_Objects/Set/union";
     const temporal = reference + "/Global_Objects/Temporal";
     const dynamicImport = reference + "/Operators/import";
+    const experimental = { experimental: true, standard_track: true };
     const bcd = { javascript: {
         builtins: {
+            BigInt: {
+                __compat: { support },
+                abs: { __compat: { support, status: experimental } },
+                asIntN: { __compat: { support, status: { experimental: false } } },
+                toString: { __compat: { support } },
+            },
+            // Simulate a mapped feature flagged by a future BCD release.
+            Array: { fromAsync: { __compat: { support, status: experimental } } },
             SharedArrayBuffer: { __compat: { support } },
             Atomics: { __compat: { support: {
                 edge: { version_added: false },
@@ -43,7 +52,7 @@ test("table actions round-trip through shared links and browser history", async 
                 nodejs: { version_added: "8", partial_implementation: true, notes: "Extra detail." },
             } } },
             Iterator: {
-                chunks: { __compat: { support } },
+                chunks: { __compat: { support, status: experimental } },
                 windows: { __compat: { support } },
             },
             Temporal: {
@@ -62,7 +71,8 @@ test("table actions round-trip through shared links and browser history", async 
         },
         operators: { import: {
             __compat: { support, mdn_url: dynamicImport },
-            defer: { __compat: { support, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
+            defer: { __compat: { support, status: experimental, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
+            worker_support: { __compat: { support, description: "Available in workers" } },
         } },
     } };
     const requests: URL[] = [];
@@ -227,6 +237,19 @@ test("table actions round-trip through shared links and browser history", async 
         assert.equal(await isOpen(), false);
     });
 
+    await t.test("published editions exclude experimental features and details, even with unresolved paths shown", async () => {
+        await open(base + "?q=BigInt&features=all");
+        assert.deepEqual(await page.$$eval(".compat-item .name", cells => cells.map(el => el.textContent)),
+            ["BigInt", "BigInt.asIntN", "BigInt.toString"]);
+        for (const query of ["BigInt.abs", "Array.fromAsync"]) {
+            await open(base + "?hideUnknown=0&q=" + query);
+            assert.ok(await page.$("#versions .empty"));
+        }
+        await open(base + "?q=import.defer");
+        assert.deepEqual(await expanded(), ["stage3"]);
+        assert.equal(await page.$eval(".sub-feature .name", el => el.textContent), "Deferring Module Evaluation");
+    });
+
     await t.test("short group names keep individual methods searchable", async () => {
         for (const query of ["Iterator.prototype.chunks()", "windows()"]) {
             await open(base + "?q=" + encodeURIComponent(query));
@@ -275,8 +298,8 @@ test("table actions round-trip through shared links and browser history", async 
     assert.equal((await items()).length, 2);
     await page.goForward();
     assert.deepEqual(await items(), []);
-    await open(base + "?q=import.defer");
-    assert.deepEqual(await items(), ["operators.import", "import.defer()"]);
+    await open(base + "?q=workers");
+    assert.deepEqual(await items(), ["operators.import", "Available in workers"]);
     await page.click("[data-toggle-feature] button");
     assert.equal(param("features"), "none");
     await page.reload();
