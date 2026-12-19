@@ -198,7 +198,7 @@ thead th {
   box-shadow: 0 1px var(--line);
 }
 thead img { margin-right: 8px; vertical-align: middle; position: relative; top: -1px; }
-.parent-row { cursor: pointer; font-size: 1rem; }
+.parent-row { font-size: 1rem; }
 .parent-row > * { padding-block: 12px; }
 .parent-row.expanded { position: sticky; z-index: 3; }
 .parent-row.expanded > * { background: var(--tint); }
@@ -208,7 +208,8 @@ tbody tr:hover > * { background: var(--soft); }
 [data-toggle-group="stage3"] .tree-cell { row-gap: 0; }
 .tree-cell .meta { order: 1; flex-basis: 100%; margin-left: 31px; }
 .tree-cell time { white-space: nowrap; }
-.twisty { width: 26px; height: 28px; color: var(--muted); margin-left: -5px; }
+.tree-cell:not(:has(button))::before { content: ""; }
+.tree-cell::before, .twisty { width: 26px; height: 28px; color: var(--muted); margin-left: -5px; }
 .twisty svg { stroke-width: 2.3; }
 .twisty[aria-expanded=true] { color: var(--accent); }
 .twisty[aria-expanded=true] svg { transform: rotate(90deg); }
@@ -217,7 +218,7 @@ tbody tr:hover > * { background: var(--soft); }
 .count { margin-left: auto; margin-right: 12px; }
 .sub-feature th { font-weight: 500; }
 .sub-feature.expanded { position: sticky; z-index: 2; }
-[data-toggle-feature] { cursor: pointer; }
+tr:has(button.twisty) { cursor: pointer; }
 .sub-feature th:first-child { position: relative; padding-left: 60px; }
 .sub-feature .twisty { position: absolute; left: 33px; top: 50%; transform: translateY(-50%); }
 .compat-item th:first-child { padding-left: 88px; font-weight: 400; }

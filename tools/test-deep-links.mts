@@ -43,6 +43,7 @@ test("table actions round-trip through shared links and browser history", async 
     };
     const revisionNode: { version_added: boolean | string } = { version_added: false };
     const revisionSupport = { edge: { version_added: false }, nodejs: revisionNode };
+    const fullSupport = { ...importSupport, nodejs: { version_added: "22" } };
     const bcd = { javascript: {
         builtins: {
             Function: { toString: { toString_revision: { __compat: { support: revisionSupport } } } },
@@ -73,7 +74,14 @@ test("table actions round-trip through shared links and browser history", async 
                 __compat: { support, mdn_url: temporal },
                 Instant: { __compat: { support, mdn_url: temporal + "/Instant" } },
             },
-            Promise: { try: { __compat: { support } } },
+            Promise: {
+                try: { __compat: { support } },
+                withResolvers: { __compat: { support: fullSupport } },
+                any: { __compat: { support: { ...fullSupport, nodejs: { version_added: "22", partial_implementation: true } } } },
+                allSettled: { __compat: { support: { ...fullSupport, edge: { version_added: null } } } },
+                finally: { __compat: { support: { ...fullSupport, safari_ios: { version_added: false } } } },
+            },
+            AggregateError: { __compat: { support: fullSupport } },
             Set: {
                 union: { __compat: { support, mdn_url: mdn } },
                 intersection: { __compat: { support: {
@@ -98,7 +106,7 @@ test("table actions round-trip through shared links and browser history", async 
         } } },
         operators: {
             import: {
-                __compat: { support, mdn_url: dynamicImport },
+                __compat: { support: fullSupport, mdn_url: dynamicImport },
                 defer: { __compat: { support, status: experimental, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
                 worker_support: { __compat: { support, description: "Available in workers" } },
             },
@@ -236,15 +244,77 @@ test("table actions round-trip through shared links and browser history", async 
     await page.goBack();
     assert.equal(requests.length, count);
 
-    await open(base + "?expanded=bad&mobile=bad&panel=bad");
+    await open(base + "?expanded=bad&mobile=bad&panel=bad&hideSupported=bad");
     assert.deepEqual(await expanded(), initial);
     assert.ok(await page.$("#showMobile:checked"));
+    assert.ok(await page.$("#hideSupported:not(:checked)"));
     await open(base + "?focus=search");
     assert.ok(await page.$("#filter:focus"));
     await page.type("#filter", "a+b & Ω");
     await page.reload();
     await ready();
     assert.equal(await page.$eval("input#filter", input => input.value), "a+b & Ω");
+
+    await t.test("Hide fully supported rows follows visible runtimes, shared links and history", async () => {
+        await open(base + "?q=Promise&panel=view&other=keep#table");
+        const names = () => page.$$eval(".sub-feature .name", cells => cells.map(cell => cell.textContent));
+        const matches = ["Promise.try()", "Promise.any()", "Promise.allSettled()", "Promise.prototype.finally()"];
+        assert.ok((await names()).includes("Promise.withResolvers()"));
+        await page.click("#hideSupported");
+        assert.equal(param("hideSupported"), "1");
+        assert.equal(param("other"), "keep");
+        assert.equal(new URL(page.url()).hash, "#table");
+        assert.deepEqual(await names(), matches);
+        assert.equal(await page.$eval("#status", el => el.textContent), "4 groups · 4 features");
+        assert.deepEqual(await page.$$eval(".compat-item .name", rows => rows.map(row => row.textContent)), ["Promise.any"]);
+        assert.match(await page.$eval("[data-toggle-feature] .meta", el => el.textContent), /1 matching item$/);
+        await page.goBack();
+        assert.ok(await page.$("#hideSupported:not(:checked)"));
+        assert.ok((await names()).includes("Promise.withResolvers()"));
+        await page.goForward();
+        assert.deepEqual(await names(), matches);
+        await page.reload();
+        await ready();
+        assert.ok(await page.$("#hideSupported:checked"));
+        assert.deepEqual(await names(), matches);
+        await page.click("#showMobile");
+        const url = page.url();
+        await page.click("#reload");
+        await ready();
+        assert.equal(page.url(), url);
+        assert.deepEqual(await names(), matches.slice(0, -1));
+        await page.click("#hideSupported");
+        assert.equal(param("hideSupported"), null);
+        assert.ok((await names()).includes("Promise.withResolvers()"));
+    });
+
+    await t.test("support filtering keeps matching details and all top-level groups without a search", async () => {
+        await open(base + "?hideSupported=1&q=workers");
+        assert.ok(await page.$('[data-toggle-feature="operators.import"].expanded'));
+        assert.deepEqual(await page.$$eval(".compat-item .name", rows => rows.map(row => row.textContent)), ["Available in workers"]);
+        await open(base + "?hideSupported=1&q=AggregateError");
+        assert.ok(await page.$("#versions .empty"));
+        await open(base + "?expanded=all");
+        const groups = () => page.$$eval(".parent-row", rows => rows.map(row => row.getAttribute("data-toggle-group")));
+        const allGroups = await groups();
+        const edition = '[data-toggle-group="2024"]';
+        const summary = await versions(edition);
+        assert.ok(await page.$(edition + " + .sub-feature"));
+        await open(base + "?hideSupported=1&expanded=all");
+        assert.deepEqual(await groups(), allGroups);
+        assert.equal(await page.$(edition + " + .sub-feature"), null);
+        assert.equal(await page.$eval(edition + " .count", el => el.textContent), "0 features");
+        assert.deepEqual(await versions(edition), summary);
+        assert.equal(await page.$(edition + " button"), null);
+        assert.equal(await page.$(edition + ".expanded"), null);
+        const filteredUrl = page.url();
+        await page.click(edition + " td");
+        assert.equal(page.url(), filteredUrl);
+        await page.click("#options summary");
+        await page.click("#hideSupported");
+        assert.ok(await page.$(edition + ' button[aria-expanded="true"]'));
+        assert.ok(await page.$(edition + " + .sub-feature"));
+    });
 
     await t.test("bulk expansion waits for data on initial load, reload and retry", async () => {
         for (const initialLoad of [true, false]) {

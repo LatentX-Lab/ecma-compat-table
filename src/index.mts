@@ -73,6 +73,7 @@ const columns: Column[] = [
 const app = document.querySelector<HTMLDivElement>("#versions")!;
 const filter = document.querySelector<HTMLInputElement>("#filter")!;
 const hideUnknown = document.querySelector<HTMLInputElement>("#hideUnknown")!;
+const hideSupported = document.querySelector<HTMLInputElement>("#hideSupported")!;
 const showMobile = document.querySelector<HTMLInputElement>("#showMobile")!;
 const reload = document.querySelector<HTMLButtonElement>("#reload")!;
 const themeButton = document.querySelector<HTMLButtonElement>("#darkTheme")!;
@@ -97,6 +98,7 @@ function restoreView() {
     filter.value = query;
     showMobile.checked = params.get("mobile") !== "0";
     hideUnknown.checked = params.get("hideUnknown") !== "0";
+    hideSupported.checked = params.get("hideSupported") === "1";
 
     const expanded = params.get("expanded");
     const ids = expanded?.split(",").filter(id => groupIds.includes(id)) ?? [];
@@ -116,7 +118,7 @@ function restoreView() {
 }
 
 function featureIds() {
-    return resolvedEditions.flatMap(edition => edition.features.filter(feature => feature.items.length > 1)
+    return resolvedEditions.flatMap(edition => edition.features.filter(feature => feature.expandable)
         .map(feature => feature.id));
 }
 
@@ -124,7 +126,7 @@ function defaultFeatures() {
     const q = filter.value.trim().toLowerCase();
     if (!q) return new Set<string>();
     return new Set(resolvedEditions.flatMap(edition => edition.features
-        .filter(feature => feature.items.length > 1 && matchesItem(feature, q))
+        .filter(feature => feature.expandable && matchesItem(feature, q))
         .map(feature => feature.id)));
 }
 
@@ -159,6 +161,7 @@ function saveView(action: "search" | "focus" | "change" = "change") {
     }
     set("mobile", showMobile.checked ? "" : "0");
     set("hideUnknown", hideUnknown.checked ? "" : "0");
+    set("hideSupported", hideSupported.checked ? "1" : "");
     params.delete("theme"); // Drop legacy overrides when generating a new link.
     set("panel", methodology.open ? "sources" : options.open ? "view" : "");
     set("focus", action === "focus" ? "search" : "");
@@ -213,6 +216,7 @@ filter.addEventListener("input", () => {
     render();
 });
 hideUnknown.addEventListener("change", updateTable);
+hideSupported.addEventListener("change", updateTable);
 showMobile.addEventListener("change", updateTable);
 expandAll.addEventListener("click", () => {
     expandedGroups = new Set(groupIds);
@@ -364,6 +368,7 @@ function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boo
         ...feature,
         id: feature.paths[0].replace(/^javascript\./, ""),
         items: details,
+        expandable: details.length > 1,
         mdnUrl,
         // Later additions on the same MDN page must not change edition minima.
         support: Object.fromEntries(
@@ -394,9 +399,9 @@ function summarizeColumn(compats: Compatibility[], column: Column, moduleTypes: 
     };
 }
 
-function summarizeEdition(edition: ResolvedEdition) {
+function summarizeEdition(features: ResolvedFeature[]) {
     return Object.fromEntries(columns.map(column => {
-        const childSupports = edition.features.map(feature => feature.support[column.id]);
+        const childSupports = features.map(feature => feature.support[column.id]);
         return [column.id, aggregateMaximum(childSupports, column)];
     }));
 }
@@ -513,10 +518,9 @@ function normalizeSupportEntries(value: Support, browserId: string): SupportEntr
     if (browserId !== "edge") return entries;
 
     return entries.map(entry => {
-        if (!entry || entry.version_added === false) return entry;
-        if (entry.version_added === true) return entry;
+        if (typeof entry?.version_added !== "string") return entry;
 
-        const versionAdded = String(entry.version_added);
+        const versionAdded = entry.version_added;
         const versionRemoved = entry.version_removed;
 
         if (typeof versionRemoved === "string" && compareVersions(versionRemoved, EDGE_CHROMIUM_VERSION) <= 0) {
@@ -579,17 +583,36 @@ function matchesItem(feature: ResolvedFeature, q: string) {
         || (method !== q && item.path.toLowerCase().endsWith("." + method)));
 }
 
+function visibleState(support: Summary) {
+    return support.parts && !showMobile.checked ? support.parts[0].state : support.state;
+}
+
+function hasSupportGap(row: { support: Record<string, Summary> }) {
+    return columns.some(column => visibleState(row.support[column.id]) !== "supported");
+}
+
 function getVisibleEditions() {
     const q = filter.value.trim().toLowerCase();
 
     return resolvedEditions
         .map(edition => {
-            const features = edition.features.filter(feature => {
-                if (hideUnknown.checked && feature.items.length === 0) return false;
-                const haystack = feature.name.toLowerCase();
-                return !q || edition.name.toLowerCase().includes(q) || haystack.includes(q) || matchesItem(feature, q);
-            });
-            return { ...edition, features };
+            const features: ResolvedFeature[] = [];
+            const matchesGroup = edition.name.toLowerCase().includes(q);
+            const available = hideUnknown.checked ? edition.features.filter(feature => feature.items.length) : edition.features;
+            for (const feature of available) {
+                let visible = feature;
+                if (hideSupported.checked) {
+                    // Later MDN details can have gaps even when the mapped feature is fully supported.
+                    const items = feature.items.filter(hasSupportGap);
+                    if (!items.length && !hasSupportGap(feature)) continue;
+                    visible = { ...feature, items };
+                }
+                if (matchesGroup || feature.name.toLowerCase().includes(q) || matchesItem(visible, q)) {
+                    features.push(visible);
+                }
+            }
+            // Keep the group's versions when the support filter hides every child.
+            return { ...edition, features, summaryFeatures: features.length ? features : available };
         })
         .filter(edition => edition.features.length > 0 || !q);
 }
@@ -661,7 +684,7 @@ function updateStickyRows() {
 function getParentRow(event: Event) {
     const target = event.target instanceof Element ? event.target : event.target instanceof Node ? event.target.parentElement : null;
     if (target?.closest("a")) return null;
-    return target?.closest<HTMLTableRowElement>("[data-toggle-group], [data-toggle-feature]") ?? null;
+    return target?.closest<HTMLTableRowElement>("tr:has(button.twisty)") ?? null;
 }
 
 function isSelectingText(event: MouseEvent) {
@@ -674,9 +697,9 @@ function isSelectingText(event: MouseEvent) {
     return dx > 4 || dy > 4;
 }
 
-function renderEditionBlock(edition: ResolvedEdition) {
-    const isExpanded = expandedGroups.has(edition.id);
-    const support = summarizeEdition(edition);
+function renderEditionBlock(edition: ResolvedEdition & { summaryFeatures: ResolvedFeature[] }) {
+    const isExpanded = edition.features.length > 0 && expandedGroups.has(edition.id);
+    const support = summarizeEdition(edition.summaryFeatures);
 
     return `
     <tbody>
@@ -693,7 +716,7 @@ function renderParentRow(edition: ResolvedEdition, support: Record<string, Summa
     return `<tr class="parent-row${isExpanded ? " expanded" : ""}" data-toggle-group="${escapeHtml(edition.id)}">
     <th scope="row">
         <div class="tree-cell">
-            ${renderToggle(edition.name, isExpanded)}
+            ${edition.features.length ? renderToggle(edition.name, isExpanded) : ""}
             ${isStage3 ? renderName(name, "https://github.com/tc39/proposals#stage-3", "TC39 Stage 3 proposals") : escapeHtml(name)}
             ${badge ? `<span class="candidate">${badge}</span>` : ""}
             ${isStage3 ? `<span class="meta">Source updated <time datetime="${stage3SourceDate}">${stage3DateLabel}</time></span>` : ""}
@@ -719,9 +742,11 @@ function renderName(name: string, url: string | null | undefined, tooltip: strin
 
 function renderFeatureRow(feature: ResolvedFeature) {
     const count = feature.items.length;
-    const expandable = count > 1;
+    const expandable = feature.expandable && count > 0;
     const open = expandable && expandedFeatures.has(feature.id);
-    const meta = [feature.kind === feature.name ? "" : feature.kind, expandable ? `${count} items` : ""]
+    const itemLabel = hideSupported.checked ? "matching item" : "item";
+    const itemCount = expandable ? `${count} ${itemLabel}${count === 1 ? "" : "s"}` : "";
+    const meta = [feature.kind === feature.name ? "" : feature.kind, itemCount]
         .filter(Boolean).join(" · ");
     return `<tr class="sub-feature${open ? " expanded" : ""}"${expandable ? ` data-toggle-feature="${escapeHtml(feature.id)}"` : ""}>
     <th scope="row">
@@ -738,7 +763,7 @@ function renderFeatureRow(feature: ResolvedFeature) {
 }
 
 function renderSupportCell(support: Summary) {
-    const state = support.parts && !showMobile.checked ? support.parts[0].state : support.state;
+    const state = visibleState(support);
     const text = support.parts ? formatCombinedSupportText(support.parts) : support.text;
     const tooltip = support.parts && showMobile.checked ? formatCombinedSupportTooltip(support.parts) : state;
 

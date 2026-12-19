@@ -24,6 +24,8 @@ Each edition can be expanded to show individual features. For each feature, the 
 
 Parent edition rows summarize the highest minimum version required by the visible child features. For example, if one ES2022 feature requires a newer browser version than the others, the ES2022 row will show that newer required version.
 
+Select **View → Hide fully supported rows** to see features and APIs with partial, unsupported, or unknown support in at least one visible runtime. Stage 3 and yearly editions stay visible even when the filter hides every feature in a group. In that case, the group retains its original version summary. Turn off **Show mobile versions** to ignore mobile-only gaps.
+
 ## Data Sources
 
 **Spec snapshot** shows the date of the ECMA-262 draft current at the last edition mapping update. The date links to that revision and stays fixed when you reload data. The [live draft](https://tc39.es/ecma262/multipage/) may be newer.
