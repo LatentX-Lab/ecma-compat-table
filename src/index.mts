@@ -7,11 +7,12 @@ const groupIds = groups.map(group => group.id);
 const latestEditionId = String(editions[0].year);
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
+const importAttributesPath = "javascript.statements.import.import_attributes";
 
 // For features with multiple mapped paths, only these MDN pages cover the whole group.
 const featureOverviews = new Set([
     "javascript.builtins.Temporal",
-    "javascript.statements.import.import_attributes",
+    importAttributesPath,
     "javascript.builtins.BigInt",
 ]);
 
@@ -32,7 +33,7 @@ type Support = SupportEntry | SupportEntry[];
 interface Compatibility {
     mdn_url?: string;
     description?: string;
-    status?: { experimental?: boolean };
+    status?: { experimental?: boolean; standard_track?: boolean };
     support: Record<string, Support | undefined>;
 }
 
@@ -300,6 +301,7 @@ function itemName(path: string, compat: Compatibility) {
 
 function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boolean) {
     const compats: Compatibility[] = [];
+    const moduleTypes: Compatibility[] = [];
     const items = new Map<string, { compat: Compatibility; url?: string }>();
     let excludedExperimental = false;
     let mdnUrl: string | undefined;
@@ -321,6 +323,9 @@ function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boo
         for (const [key, child] of Object.entries(node)) {
             const detail = (child as BcdNode | null)?.__compat;
             if (!detail || (!includeExperimental && detail.status?.experimental)) continue;
+            if (path === importAttributesPath && key.startsWith("type_") && detail.status?.standard_track) {
+                moduleTypes.push(detail);
+            }
             items.set(path + "." + key, { compat: detail, url: detail.mdn_url ?? compat.mdn_url });
         }
     }
@@ -330,7 +335,7 @@ function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boo
 
     const details = Array.from(items, ([path, { compat, url }]) => ({
         path, url, name: itemName(path, compat),
-        support: Object.fromEntries(columns.map(column => [column.id, summarizeColumn(compat, column)])),
+        support: Object.fromEntries(columns.map(column => [column.id, summarizeColumn([compat], column)])),
     }));
     const names = details.map(item => item.name);
     for (const item of details) {
@@ -346,21 +351,20 @@ function resolveFeature(feature: Feature, bcd: BcdData, includeExperimental: boo
         mdnUrl,
         // Later additions on the same MDN page must not change edition minima.
         support: Object.fromEntries(
-            columns.map(column => [column.id, aggregateCompatForColumn(compats, column)])
+            columns.map(column => [column.id, summarizeColumn(compats, column, moduleTypes)])
         ),
     };
 }
 
-function aggregateCompatForColumn(compats: Compatibility[], column: Column) {
-    if (!compats.length) return summarizeColumn(null, column);
-
-    const summaries = compats.map(compat => summarizeColumn(compat, column));
-    return aggregateMaximum(summaries, column);
-}
-
-function summarizeColumn(compat: Compatibility | null, column: Column): Summary {
+function summarizeColumn(compats: Compatibility[], column: Column, moduleTypes: Compatibility[] = []): Summary {
     const parts = column.browserIds.map(browserId => {
-        const support = summarizeSupport(compat?.support?.[browserId], browserId);
+        const summaries = compats.map(compat => summarizeSupport(compat.support?.[browserId], browserId));
+        const support = aggregateMaximum(summaries, { browserIds: [browserId] });
+        // Module types affect completeness, while the version tracks the import syntax.
+        if (support.state === "supported" && moduleTypes.some(type => {
+            const { state } = summarizeSupport(type.support?.[browserId], browserId);
+            return state === "unsupported" || state === "partial";
+        })) support.state = "partial";
         return { browserId, ...support };
     });
 

@@ -34,6 +34,13 @@ test("table actions round-trip through shared links and browser history", async 
     const temporal = reference + "/Global_Objects/Temporal";
     const dynamicImport = reference + "/Operators/import";
     const experimental = { experimental: true, standard_track: true };
+    const importSupport = {
+        chrome: { version_added: "123" }, chrome_android: { version_added: "123" },
+        edge: { version_added: "123" },
+        safari: { version_added: "17.2" }, safari_ios: { version_added: "17.2" },
+        firefox: { version_added: "138" }, firefox_android: { version_added: "138" },
+        nodejs: { version_added: false },
+    };
     const bcd = { javascript: {
         builtins: {
             BigInt: {
@@ -69,6 +76,19 @@ test("table actions round-trip through shared links and browser history", async 
                 } } },
             },
         },
+        statements: { import: { import_attributes: {
+            __compat: { support: importSupport },
+            type_css: { __compat: { status: { standard_track: true }, support: {
+                chrome: { version_added: "123" }, chrome_android: { version_added: false },
+                edge: { version_added: "130" },
+                safari: { version_added: false }, safari_ios: { version_added: false },
+                firefox: { version_added: "147", partial_implementation: true },
+                firefox_android: { version_added: "147" },
+                nodejs: { version_added: false },
+            } } },
+            type_experimental: { __compat: { status: experimental, support: { edge: { version_added: false } } } },
+            type_nonstandard: { __compat: { status: { standard_track: false }, support: { edge: { version_added: false } } } },
+        } } },
         operators: {
             import: {
                 __compat: { support, mdn_url: dynamicImport },
@@ -319,6 +339,24 @@ test("table actions round-trip through shared links and browser history", async 
         await open(base + "?q=import.defer");
         assert.deepEqual(await expanded(), ["stage3"]);
         assert.equal(await page.$eval(".sub-feature .name", el => el.textContent), "Deferring Module Evaluation");
+    });
+
+    await t.test("standard module types affect import support independently for desktop and mobile", async () => {
+        const feature = '[data-toggle-feature="statements.import.import_attributes"]';
+        const edition = '[data-toggle-group="2025"]';
+        await open(base + "?q=Import+attributes&features=all");
+        assert.deepEqual(await versions(feature), [
+            ["123", "partial"], ["123", "supported"], ["17.2", "partial"],
+            ["138", "partial"], ["No", "unsupported"],
+        ]);
+        assert.deepEqual((await versions(edition))[2], ["17.2", "partial"]);
+        assert.deepEqual((await versions(feature + " + tr"))[2], ["17.2", "supported"]);
+        const css = '.compat-item:has([title="javascript.statements.import.import_attributes.type_css"])';
+        assert.deepEqual((await versions(css))[2], ["No", "unsupported"]);
+        await page.click("#options summary");
+        await page.click("#showMobile");
+        assert.deepEqual((await versions(feature))[0], ["123", "supported"]);
+        assert.deepEqual((await versions(edition))[0], ["123", "supported"]);
     });
 
     await t.test("short group names keep individual methods searchable", async () => {
