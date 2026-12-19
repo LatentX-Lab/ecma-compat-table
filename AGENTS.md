@@ -27,6 +27,16 @@ Use `history.pushState` for distinct views and `replaceState` for continued typi
 
 After `npm run build`, run `node --test tools/test-deep-links.mts` with Puppeteer's Chrome installed or `PUPPETEER_EXECUTABLE_PATH` pointing to Chrome. Cover shared links, reloads, and Back and Forward when adding actions.
 
+## Feature group names and links
+
+Give each feature group one concise name that describes the shared API or proposal. For example, use `Iterator API` for the group containing `chunks()` and `windows()`, and `Deferring Module Evaluation` for the deferred imports group. Keep group names distinct within each edition.
+
+Leave individual methods and syntax examples in the child rows or description. Do not list them in the group name with `and`, `&`, commas, slashes, or parentheses. Keep parentheses that belong to a method name, such as `Promise.try()`.
+
+For Stage 3 and yearly editions, link a feature group name only when the MDN page covers the whole group. If the page documents just one item, show the group name as plain text and keep the item's own link. Never fall back to the first available item URL, even when other paths are unresolved.
+
+When adding or changing a feature with multiple BCD paths, review the destination before including its overview path in `featureOverviews` in `src/index.mts`. A single mapped path can keep its own MDN page when it expands to show nested details.
+
 ## Updating Stage 3 proposals
 
 Use [TC39’s active Stage 3 list](https://github.com/tc39/proposals#stage-3) for proposal status and MDN Browser Compat Data for compatibility. Keep `data/stage-3.json` separate from yearly editions and use the feature fields defined below.

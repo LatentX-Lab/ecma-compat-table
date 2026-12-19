@@ -14,7 +14,7 @@
         ]
     },
     {
-        "name": "Source Phase Imports (import source and import.source())",
+        "name": "Source Phase Imports",
         "kind": "Modules",
         "description": "Imports a module's source representation before evaluation.",
         "paths": [
@@ -23,7 +23,7 @@
         ]
     },
     {
-        "name": "Deferring Module Evaluation (import defer and import.defer())",
+        "name": "Deferring Module Evaluation",
         "kind": "Modules",
         "description": "Defers evaluation until the module namespace is used.",
         "paths": [
@@ -32,15 +32,15 @@
         ]
     },
     {
-        "name": "RegExp Buffer Boundaries (\\A, \\z, \\Z)",
+        "name": "RegExp Buffer Boundaries",
         "kind": "Regular expressions",
-        "description": "Adds assertions for the start and end of the input buffer.",
+        "description": "Adds \\A, \\z, and \\Z assertions for the start and end of the input buffer.",
         "paths": [
             "javascript.regular_expressions.buffer_boundary_assertion"
         ]
     },
     {
-        "name": "Await Dictionary (Promise.allKeyed() and Promise.allSettledKeyed())",
+        "name": "Await Dictionary",
         "kind": "Promise API",
         "description": "Collects promise results by key, preserving the input object's keys.",
         "paths": [

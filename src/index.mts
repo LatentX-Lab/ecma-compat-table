@@ -8,6 +8,13 @@ const latestEditionId = String(editions[0].year);
 const BCD_URL = "https://unpkg.com/@mdn/browser-compat-data/data.json";
 const EDGE_CHROMIUM_VERSION = "79";
 
+// For features with multiple mapped paths, only these MDN pages cover the whole group.
+const featureOverviews = new Set([
+    "javascript.builtins.Temporal",
+    "javascript.statements.import.import_attributes",
+    "javascript.builtins.BigInt",
+]);
+
 type Edition = typeof editions[number];
 type Feature = Edition["features"][number];
 type ResolvedEdition = { id: string; name: string; features: ReturnType<typeof resolveFeature>[] };
@@ -276,11 +283,13 @@ function itemName(path: string, compat: Compatibility) {
 function resolveFeature(feature: Feature, bcd: BcdData) {
     const compats: Compatibility[] = [];
     const items = new Map<string, { compat: Compatibility; url?: string }>();
+    let mdnUrl: string | undefined;
     for (const path of feature.paths) {
         const node = getNode(bcd, path);
         if (!node?.__compat) continue;
         const compat = node.__compat;
         compats.push(compat);
+        if (feature.paths.length === 1 || featureOverviews.has(path)) mdnUrl = compat.mdn_url;
         items.set(path, { compat, url: compat.mdn_url ?? items.get(path)?.url });
 
         // Include one level of MDN detail below each root, without flattening
@@ -308,7 +317,7 @@ function resolveFeature(feature: Feature, bcd: BcdData) {
         ...feature,
         id: feature.paths[0].replace(/^javascript\./, ""),
         items: details,
-        mdnUrl: compats.find(compat => compat.mdn_url)?.mdn_url ?? null,
+        mdnUrl,
         // Later additions on the same MDN page must not change edition minima.
         support: Object.fromEntries(
             columns.map(column => [column.id, aggregateCompatForColumn(compats, column)])
@@ -518,7 +527,10 @@ function labelForBrowser(browserId: string) {
 type ResolvedFeature = ReturnType<typeof resolveFeature>;
 
 function matchesItem(feature: ResolvedFeature, q: string) {
-    return feature.items.length > 1 && feature.items.some(item => item.name.toLowerCase().includes(q));
+    // BCD labels can abbreviate Iterator.prototype.chunks() to Iterator.chunks.
+    const method = q.replace(".prototype.", ".").replace(/\(\)$/, "");
+    return feature.items.some(item => item.name.toLowerCase().includes(q)
+        || (method !== q && item.path.toLowerCase().endsWith("." + method)));
 }
 
 function getVisibleEditions() {
@@ -621,11 +633,13 @@ function renderFeatureRow(feature: ResolvedFeature) {
     const count = feature.items.length;
     const expandable = count > 1;
     const open = expandable && expandedFeatures.has(feature.id);
+    const meta = [feature.kind === feature.name ? "" : feature.kind, expandable ? `${count} items` : ""]
+        .filter(Boolean).join(" · ");
     return `<tr class="sub-feature"${expandable ? ` data-toggle-feature="${escapeHtml(feature.id)}"` : ""}>
     <th scope="row">
         ${expandable ? renderToggle(feature.name, open) : ""}
         ${renderName(feature.name, feature.mdnUrl, feature.kind + "\n" + feature.description)}
-        <span class="meta">${escapeHtml(feature.kind)}${expandable ? ` · ${count} items` : ""}</span>
+        ${meta ? `<span class="meta">${escapeHtml(meta)}</span>` : ""}
     </th>
     ${columns.map(c => renderSupportCell(feature.support[c.id])).join("")}
     </tr>

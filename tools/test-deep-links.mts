@@ -29,7 +29,10 @@ test("table actions round-trip through shared links and browser history", async 
             { version_added: "20.1", partial_implementation: true },
         ],
     };
-    const mdn = "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set/union";
+    const reference = "https://developer.mozilla.org/docs/Web/JavaScript/Reference";
+    const mdn = reference + "/Global_Objects/Set/union";
+    const temporal = reference + "/Global_Objects/Temporal";
+    const dynamicImport = reference + "/Operators/import";
     const bcd = { javascript: {
         builtins: {
             SharedArrayBuffer: { __compat: { support } },
@@ -39,6 +42,14 @@ test("table actions round-trip through shared links and browser history", async 
                 safari_ios: { version_added: "15.1", notes: ["Requires COOP/COEP.", "See <a href='/'>details</a>."] },
                 nodejs: { version_added: "8", partial_implementation: true, notes: "Extra detail." },
             } } },
+            Iterator: {
+                chunks: { __compat: { support } },
+                windows: { __compat: { support } },
+            },
+            Temporal: {
+                __compat: { support, mdn_url: temporal },
+                Instant: { __compat: { support, mdn_url: temporal + "/Instant" } },
+            },
             Promise: { try: { __compat: { support } } },
             Set: {
                 union: { __compat: { support, mdn_url: mdn } },
@@ -50,8 +61,8 @@ test("table actions round-trip through shared links and browser history", async 
             },
         },
         operators: { import: {
-            __compat: { support },
-            defer: { __compat: { support, description: "<code>import.defer()</code>" } },
+            __compat: { support, mdn_url: dynamicImport },
+            defer: { __compat: { support, mdn_url: dynamicImport + "/defer", description: "<code>import.defer()</code>" } },
         } },
     } };
     const requests: URL[] = [];
@@ -191,6 +202,29 @@ test("table actions round-trip through shared links and browser history", async 
         const states = await versions(row);
         assert.deepEqual(states[1], ["No", "unsupported"]);
         assert.deepEqual(states[4], ["8", "partial"]);
+    });
+
+    await t.test("short group names keep individual methods searchable", async () => {
+        for (const query of ["Iterator.prototype.chunks()", "windows()"]) {
+            await open(base + "?q=" + encodeURIComponent(query));
+            const row = '[data-toggle-feature="builtins.Iterator.chunks"]';
+            assert.equal(await page.$eval(row + " .name", el => el.textContent), "Iterator API");
+            assert.equal(await page.$eval(row + " .meta", el => el.textContent), "2 items");
+            assert.deepEqual(await page.$$eval(".compat-item .name", cells => cells.map(el => el.textContent)),
+                ["Iterator.chunks", "Iterator.windows"]);
+        }
+    });
+
+    await t.test("group names link only to overview pages", async () => {
+        await open(base + "?expanded=all&features=all");
+        const href = (selector: string) => page.$eval(selector, row => row.querySelector("a")?.getAttribute("href"));
+        assert.equal(await href('[data-toggle-feature="builtins.Set.union"]'), undefined);
+        assert.equal(await href('[data-toggle-feature="builtins.Set.union"] + .compat-item'), mdn);
+        assert.equal(await href('[data-toggle-feature="builtins.Temporal"]'), temporal);
+        assert.equal(await href('[data-toggle-feature="builtins.Temporal"] + tr + tr'), temporal + "/Instant");
+        assert.equal(await href('[data-toggle-feature="operators.import"]'), dynamicImport);
+        // Only import.defer() resolves for the Stage 3 group. Its URL still belongs to the item.
+        assert.equal(await href('[data-toggle-group="stage3"] + .sub-feature'), undefined);
     });
 
     await open(base + "?expanded=2025#table");

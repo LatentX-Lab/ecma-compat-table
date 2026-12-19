@@ -4,7 +4,7 @@
         "year": 2027,
         "features": [
             {
-                "name": "Iterator.prototype.chunks() and windows()",
+                "name": "Iterator API",
                 "kind": "Iterator API",
                 "description": "Groups values into non-overlapping chunks or overlapping sliding windows.",
                 "paths": [
@@ -53,7 +53,7 @@
                 ]
             },
             {
-                "name": "Iterator.zip() and Iterator.zipKeyed()",
+                "name": "Joint iteration",
                 "kind": "Iterator API",
                 "description": "Combines multiple iterables into an iterator of arrays or keyed objects.",
                 "paths": [
@@ -86,7 +86,7 @@
         "year": 2026,
         "features": [
             {
-                "name": "Map and WeakMap upsert",
+                "name": "Map upsert",
                 "kind": "Map / WeakMap API",
                 "description": "Adds getOrInsert() and getOrInsertComputed() to Map and WeakMap for retrieving an existing value or inserting a default value when the key is missing.",
                 "paths": [
@@ -115,7 +115,7 @@
                 ]
             },
             {
-                "name": "Uint8Array base64 and hex conversion",
+                "name": "Uint8Array encoding",
                 "kind": "Binary data",
                 "description": "Adds Uint8Array methods for converting binary data to and from base64 and hex strings.",
                 "paths": [
@@ -166,7 +166,7 @@
                 ]
             },
             {
-                "name": "Float16Array, DataView float16, and Math.f16round()",
+                "name": "16-bit floating-point support",
                 "kind": "Numeric / typed arrays",
                 "description": "Adds half-precision 16-bit floating-point typed arrays, DataView accessors, and Math.f16round().",
                 "paths": [
@@ -285,7 +285,7 @@
                 ]
             },
             {
-                "name": "Resizable and growable ArrayBuffers",
+                "name": "Variable-length ArrayBuffers",
                 "kind": "Resizable memory",
                 "description": "Adds resizable ArrayBuffer and growable SharedArrayBuffer capabilities.",
                 "paths": [
@@ -300,7 +300,7 @@
                 ]
             },
             {
-                "name": "RegExp /v flag with set notation and properties of strings",
+                "name": "RegExp /v flag",
                 "kind": "Regular expression",
                 "description": "Adds Unicode set notation, set operations, nested classes, and string properties through the RegExp v flag.",
                 "paths": [
@@ -476,7 +476,7 @@
                 ]
             },
             {
-                "name": "WeakRef and FinalizationRegistry",
+                "name": "Weak references",
                 "kind": "Memory management",
                 "description": "Adds WeakRef and FinalizationRegistry for weakly referencing objects and observing cleanup.",
                 "paths": [
@@ -485,7 +485,7 @@
                 ]
             },
             {
-                "name": "Promise.any() and AggregateError",
+                "name": "Promise.any()",
                 "kind": "Promise API",
                 "description": "Adds Promise.any() and AggregateError for resolving with the first fulfilled promise.",
                 "paths": [
@@ -588,7 +588,7 @@
         "year": 2019,
         "features": [
             {
-                "name": "Array.prototype.flat() and flatMap()",
+                "name": "Array flattening",
                 "kind": "Array API",
                 "description": "Adds flat() for flattening nested arrays and flatMap() for map followed by one-level flatten.",
                 "paths": [
@@ -597,7 +597,7 @@
                 ]
             },
             {
-                "name": "String.prototype.trimStart() and trimEnd()",
+                "name": "String trimming",
                 "kind": "String API",
                 "description": "Adds trimStart() and trimEnd() for removing leading or trailing whitespace.",
                 "paths": [
@@ -699,7 +699,7 @@
                 ]
             },
             {
-                "name": "Object rest/spread properties",
+                "name": "Object property copying",
                 "kind": "Object syntax",
                 "description": "Adds object spread and rest syntax for object literals and destructuring.",
                 "paths": [
@@ -739,7 +739,7 @@
         "year": 2017,
         "features": [
             {
-                "name": "Shared memory and atomics",
+                "name": "Shared memory",
                 "kind": "Shared memory",
                 "description": "Adds SharedArrayBuffer and Atomics for shared-memory concurrency.",
                 "paths": [
@@ -760,7 +760,7 @@
                 ]
             },
             {
-                "name": "Trailing commas in function parameter lists and calls",
+                "name": "Trailing commas in functions",
                 "kind": "Syntax",
                 "description": "Allows trailing commas in function parameter lists and function calls.",
                 "paths": [
@@ -790,7 +790,7 @@
                 ]
             },
             {
-                "name": "Object.values() and Object.entries()",
+                "name": "Object property enumeration",
                 "kind": "Object API",
                 "description": "Returns own enumerable string-keyed property values or key-value entries.",
                 "paths": [
@@ -814,7 +814,7 @@
                 ]
             },
             {
-                "name": "Array.prototype.includes() and TypedArray.prototype.includes()",
+                "name": "Array membership tests",
                 "kind": "Array / typed array",
                 "description": "Checks whether an array or typed array contains a value using SameValueZero equality.",
                 "paths": [
