@@ -16,7 +16,6 @@ interface SupportEntry {
     version_added: string | boolean | null;
     version_removed?: string | boolean;
     partial_implementation?: boolean;
-    notes?: string | string[];
     flags?: unknown[];
     prefix?: string;
     alternative_name?: string;
@@ -37,7 +36,6 @@ interface BcdData {
 interface Summary {
     state: "unknown" | "unsupported" | "partial" | "supported";
     text: string;
-    notes: string;
     removedIn?: string;
     numericParts?: number[];
     tooltip?: string;
@@ -337,7 +335,6 @@ function summarizeColumn(compat: Compatibility | null, column: Column): Summary 
         state: aggregateState(parts),
         text: formatCombinedSupportText(parts),
         tooltip: formatCombinedSupportTooltip(parts),
-        notes: parts.map(p => p.notes ? `${labelForBrowser(p.browserId)}: ${p.notes}` : "").filter(Boolean).join("; "),
         parts,
     };
 }
@@ -362,7 +359,6 @@ function aggregateMaximum(items: Summary[], column: Pick<Column, "browserIds">):
             state: aggregateState(byBrowser),
             text: formatCombinedSupportText(byBrowser),
             tooltip: formatCombinedSupportTooltip(byBrowser),
-            notes: "",
             parts: byBrowser,
         };
     }
@@ -376,7 +372,6 @@ function aggregateMaximum(items: Summary[], column: Pick<Column, "browserIds">):
         return {
             state: items.some(item => item.state === "unsupported") ? "unsupported" : "unknown",
             text: items.some(item => item.state === "unsupported") ? "No" : "Unknown",
-            notes: "",
             numericParts: [],
         };
     }
@@ -385,7 +380,6 @@ function aggregateMaximum(items: Summary[], column: Pick<Column, "browserIds">):
     return {
         state: aggregateState(items),
         text: max.text,
-        notes: "",
         numericParts: max.numericParts,
     };
 }
@@ -424,11 +418,11 @@ function getNode(root: unknown, path: string): BcdNode | undefined {
 
 function latestRemoval(versions: (string | boolean | undefined)[]): Summary | undefined {
     const removedIn = versions.filter(version => typeof version === "string").sort(compareVersions).at(-1);
-    if (removedIn) return { state: "unsupported", text: `No since ${removedIn}`, removedIn, notes: "" };
+    if (removedIn) return { state: "unsupported", text: `No since ${removedIn}`, removedIn };
 }
 
 function summarizeSupport(value: Support | undefined, browserId: string): Summary {
-    if (!value) return { state: "unknown", text: "Unknown", notes: "", numericParts: [] };
+    if (!value) return { state: "unknown", text: "Unknown", numericParts: [] };
 
     const entries = normalizeSupportEntries(value, browserId);
 
@@ -446,21 +440,15 @@ function summarizeSupport(value: Support | undefined, browserId: string): Summar
         return {
             state: hasExplicitNo ? "unsupported" : "unknown",
             text: hasExplicitNo ? "No" : "Unknown",
-            notes: "",
             numericParts: [],
         };
     }
 
     const text = chosen.version_added === true ? "Yes" : String(chosen.version_added);
-    const notes = [
-        chosen.partial_implementation ? "partial implementation" : "",
-        chosen.notes ? normalizeNotes(chosen.notes) : "",
-    ].filter(Boolean).join("; ");
 
     return {
         state: chosen.partial_implementation ? "partial" : "supported",
         text,
-        notes,
         numericParts: parseVersion(text),
     };
 }
@@ -511,11 +499,6 @@ function parseVersion(value: string) {
         .split(/[^\d]+/)
         .filter(Boolean)
         .map(Number);
-}
-
-function normalizeNotes(notes: string | string[]) {
-    const flat = Array.isArray(notes) ? notes.join(" ") : String(notes);
-    return flat.replace(/\s+/g, " ").trim();
 }
 
 function labelForBrowser(browserId: string) {
@@ -661,7 +644,6 @@ function renderSupportCell(support: Summary) {
         <span class="version ${state}" title="${escapeHtml(tooltip)}">
             <i class="${state}" role="img" aria-label="${state}"></i>${escapeHtml(text)}
         </span>
-        ${support.notes ? `<div class="notes">${escapeHtml(support.notes)}</div>` : ""}
     </td>`;
 }
 

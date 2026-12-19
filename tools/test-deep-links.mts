@@ -32,6 +32,13 @@ test("table actions round-trip through shared links and browser history", async 
     const mdn = "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Set/union";
     const bcd = { javascript: {
         builtins: {
+            SharedArrayBuffer: { __compat: { support } },
+            Atomics: { __compat: { support: {
+                edge: { version_added: false },
+                safari: { version_added: "15", notes: "<code>Atomics</code> requires COOP/COEP." },
+                safari_ios: { version_added: "15.1", notes: ["Requires COOP/COEP.", "See <a href='/'>details</a>."] },
+                nodejs: { version_added: "8", partial_implementation: true, notes: "Extra detail." },
+            } } },
             Promise: { try: { __compat: { support } } },
             Set: {
                 union: { __compat: { support, mdn_url: mdn } },
@@ -175,6 +182,17 @@ test("table actions round-trip through shared links and browser history", async 
     await page.reload();
     await ready();
     assert.equal(await page.$eval("input#filter", input => input.value), "a+b & Ω");
+
+    await t.test("Atomics shows versions and partial support without MDN notes", async () => {
+        await open(base + "?expanded=2017&features=builtins.SharedArrayBuffer");
+        const row = '.compat-item:has([title="javascript.builtins.Atomics"])';
+        assert.deepEqual(await page.$$eval(row + " td", cells => cells.map(cell => cell.textContent.trim())),
+            ["Unknown", "No", "15 / 15.1", "Unknown", "8"]);
+        const states = await versions(row);
+        assert.deepEqual(states[1], ["No", "unsupported"]);
+        assert.deepEqual(states[4], ["8", "partial"]);
+    });
+
     await open(base + "?expanded=2025#table");
     const toggle = '[data-toggle-feature="builtins.Set.union"] button';
     const items = () => page.$$eval(".compat-item th", rows => rows.map(row => row.textContent.trim()));

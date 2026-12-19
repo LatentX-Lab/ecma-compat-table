@@ -221,7 +221,6 @@ tbody tr:hover > * { background: var(--soft); }
 .meta { display: block; margin-top: 1px; }
 .version { display: inline-flex; gap: 7px; align-items: center; font-variant-numeric: tabular-nums; font-weight: 550; }
 .parent-row .version { font-weight: 650; }
-.notes { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 mark { color: #31240f; background: #ffe38a; }
 .empty { padding: 36px; text-align: center; color: var(--muted); }
 .error { color: var(--red); }
