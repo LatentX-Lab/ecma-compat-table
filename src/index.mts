@@ -82,6 +82,7 @@ let expandedGroups = new Set<string>();
 let expandedFeatures = new Set<string>();
 let editingSearch = false;
 let rowPointerDown: { x: number; y: number } | null = null;
+let stickyRows = new Map<HTMLTableRowElement, number>();
 
 function restoreView() {
     const params = new URLSearchParams(location.search);
@@ -229,13 +230,22 @@ app.addEventListener("click", event => {
     const feature = row.dataset.toggleFeature;
     const id = feature ?? row.dataset.toggleGroup!;
     const expanded = feature ? expandedFeatures : expandedGroups;
+    const pinnedTop = stickyRows.has(row) ? row.getBoundingClientRect().top : undefined;
     if (expanded.has(id)) expanded.delete(id);
     else expanded.add(id);
     updateTable();
     const attribute = feature ? "data-toggle-feature" : "data-toggle-group";
-    app.querySelector<HTMLButtonElement>(`[${attribute}="${CSS.escape(id)}"] button`)?.focus({ preventScroll: true });
+    const updated = app.querySelector<HTMLTableRowElement>(`[${attribute}="${CSS.escape(id)}"]`)!;
+    if (pinnedTop !== undefined) {
+        // Keep the collapsed heading in reach after its children disappear.
+        const delta = updated.getBoundingClientRect().top - pinnedTop;
+        if (delta < 0) window.scrollBy(0, delta);
+    }
+    updated.querySelector("button")?.focus({ preventScroll: true });
 });
 
+window.addEventListener("scroll", updateStickyRows);
+new ResizeObserver(updateStickyRows).observe(app);
 restoreView();
 load(false);
 
@@ -583,10 +593,45 @@ function render() {
                 ${columns.map(c => `<th scope="col"><img src="./assets/${c.id}.${c.id === "nodejs" ? "svg" : "png"}" alt="" width="21" height="21">${escapeHtml(c.label)}</th>`).join("")}
             </tr>
         </thead>
-        <tbody>
-            ${visibleEditions.map(renderEditionBlock).join("")}
-        </tbody>
+        ${visibleEditions.map(renderEditionBlock).join("")}
     </table>`;
+    updateStickyRows();
+}
+
+// Sticky table rows are constrained by the whole table. Move each heading out
+// with its last child, leaving room for the next heading at the same level.
+function updateStickyRows() {
+    const table = app.querySelector("table");
+    if (!table) {
+        stickyRows.clear();
+        return;
+    }
+    const headerHeight = table.tHead!.getBoundingClientRect().height;
+    const body = Array.from(table.tBodies).find(section => section.getBoundingClientRect().bottom > headerHeight);
+    const positions = new Map<HTMLTableRowElement, number>();
+    if (body && body.rows.length > 1) {
+        const group = body.rows[0];
+        const groupHeight = group.getBoundingClientRect().height;
+        positions.set(group, Math.min(headerHeight, body.getBoundingClientRect().bottom - groupHeight));
+
+        const featureTop = headerHeight + groupHeight;
+        for (const feature of body.querySelectorAll<HTMLTableRowElement>(".sub-feature.expanded")) {
+            let last: Element = feature;
+            while (last.nextElementSibling?.classList.contains("compat-item")) last = last.nextElementSibling;
+            const bottom = last.getBoundingClientRect().bottom;
+            if (bottom <= featureTop) continue;
+            positions.set(feature, Math.min(featureTop, bottom - feature.getBoundingClientRect().height));
+            break;
+        }
+    }
+
+    for (const row of stickyRows.keys()) {
+        if (!positions.has(row)) row.style.removeProperty("top");
+    }
+    for (const [row, top] of positions) {
+        if (stickyRows.get(row) !== top) row.style.top = `${top}px`;
+    }
+    stickyRows = positions;
 }
 
 function getParentRow(event: Event) {
@@ -610,9 +655,10 @@ function renderEditionBlock(edition: ResolvedEdition) {
     const support = summarizeEdition(edition);
 
     return `
-    ${renderParentRow(edition, support, isExpanded)}
-    ${isExpanded ? edition.features.map(feature => renderFeatureRow(feature)).join("") : ""}
-    `;
+    <tbody>
+        ${renderParentRow(edition, support, isExpanded)}
+        ${isExpanded ? edition.features.map(feature => renderFeatureRow(feature)).join("") : ""}
+    </tbody>`;
 }
 
 function renderParentRow(edition: ResolvedEdition, support: Record<string, Summary>, isExpanded: boolean) {
@@ -651,7 +697,7 @@ function renderFeatureRow(feature: ResolvedFeature) {
     const open = expandable && expandedFeatures.has(feature.id);
     const meta = [feature.kind === feature.name ? "" : feature.kind, expandable ? `${count} items` : ""]
         .filter(Boolean).join(" · ");
-    return `<tr class="sub-feature"${expandable ? ` data-toggle-feature="${escapeHtml(feature.id)}"` : ""}>
+    return `<tr class="sub-feature${open ? " expanded" : ""}"${expandable ? ` data-toggle-feature="${escapeHtml(feature.id)}"` : ""}>
     <th scope="row">
         ${expandable ? renderToggle(feature.name, open) : ""}
         ${renderName(feature.name, feature.mdnUrl, feature.kind + "\n" + feature.description)}

@@ -381,6 +381,51 @@ test("table actions round-trip through shared links and browser history", async 
     await page.click("#collapseAll");
     assert.deepEqual(await items(), []);
 
+    await t.test("Stage 3, years and expanded features stick only while their children scroll", async () => {
+        const toggle = '[data-toggle-feature="builtins.Iterator.chunks"]';
+        for (const width of [1280, 390]) {
+            await page.setViewport({ width, height: 600 });
+            await open(base + "?expanded=all&features=all&hideUnknown=0");
+            const positions = await page.evaluate(async selector => {
+                const header = document.querySelector("thead th")!;
+                const stage = document.querySelector('[data-toggle-group="stage3"]')!;
+                const feature = document.querySelector(selector)!;
+                const year = feature.closest("tbody")!.rows[0];
+                const rect = (element: Element) => element.getBoundingClientRect();
+                const scroll = async (y: number) => {
+                    window.scrollTo(120, y);
+                    await new Promise(requestAnimationFrame);
+                };
+                const stageY = rect(stage).top - rect(header).height + 20;
+                const featureY = rect(feature).top - rect(header).height - rect(year).height + 20;
+                await scroll(stageY);
+                const stageGap = rect(stage).top - rect(header).bottom;
+                await scroll(featureY);
+                const pinned = {
+                    stageGap,
+                    stageGone: rect(stage).bottom <= rect(header).bottom,
+                    headerTop: rect(header).top,
+                    yearGap: rect(year).top - rect(header).bottom,
+                    featureGap: rect(feature).top - rect(year).bottom,
+                    leftGap: rect(feature.querySelector("th")!).left - rect(header).left,
+                };
+                const next = document.querySelector(selector + " ~ .sub-feature")!;
+                await scroll(scrollY + rect(next).top - rect(year).bottom + 20);
+                const featureGone = rect(feature).bottom <= rect(year).bottom;
+                await scroll(featureY);
+                return { ...pinned, featureGone, featureTop: rect(feature).top };
+            }, toggle);
+            const { featureTop, ...alignment } = positions;
+            assert.deepEqual(alignment, {
+                stageGap: 0, stageGone: true, headerTop: 0, yearGap: 0, featureGap: 0, leftGap: 0, featureGone: true,
+            });
+            await page.click(toggle + " button");
+            assert.equal(await page.$eval(toggle + " button", button => button.getAttribute("aria-expanded")), "false");
+            assert.ok(Math.abs(await page.$eval(toggle, row => row.getBoundingClientRect().top) - featureTop) < 1);
+        }
+        await page.setViewport({ width: 800, height: 600 });
+    });
+
     await t.test("Vite saves exactly one preference per manual theme toggle", async t => {
         const server = await createServer({ server: { host: "127.0.0.1", port: 0, hmr: false, watch: null } });
         t.after(() => server.close());
